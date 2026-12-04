@@ -7,7 +7,7 @@ local Marketplace=game:GetService("MarketplaceService")
 local RunService=game:GetService("RunService")
 local LocalPlayer=Players.LocalPlayer
 local WYX={Flags={},_connections={},_controls={},_ready=false}
-local C={bg=Color3.fromRGB(13,14,19),panel=Color3.fromRGB(20,23,30),hover=Color3.fromRGB(30,35,46),line=Color3.fromRGB(39,44,57),blue=Color3.fromRGB(65,105,225),text=Color3.fromRGB(239,242,249),muted=Color3.fromRGB(148,158,180),green=Color3.fromRGB(57,211,145)}
+local C={bg=Color3.fromRGB(21,34,86),panel=Color3.fromRGB(18,29,65),hover=Color3.fromRGB(39,63,123),line=Color3.fromRGB(85,117,202),blue=Color3.fromRGB(65,105,225),text=Color3.fromRGB(239,242,249),muted=Color3.fromRGB(170,190,226),green=Color3.fromRGB(57,211,145)}
 local function new(class,p,props)
  local x=Instance.new(class)
  for k,v in pairs(props or {}) do x[k]=v end
@@ -62,7 +62,7 @@ local function icon(parent,name)
  end
 end
 local function card(p,h)
- local f=new("Frame",p,{BackgroundColor3=C.panel,Size=UDim2.new(1,-4,0,h),BorderSizePixel=0})
+ local f=new("Frame",p,{BackgroundColor3=C.panel,BackgroundTransparency=.20,Size=UDim2.new(1,-4,0,h),BorderSizePixel=0})
  round(f,9); edge(f)
  return f
 end
@@ -103,8 +103,18 @@ function WYX:CreateWindow(opts)
  self._ready=false
  table.clear(self._controls)
  table.clear(self.Flags)
- local panel=new("CanvasGroup",gui,{Name="Window",AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),Size=UDim2.fromOffset(700,440),BackgroundColor3=C.bg,BorderSizePixel=0,GroupTransparency=1})
- round(panel,13); edge(panel)
+ local panel=new("CanvasGroup",gui,{Name="Window",AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),Size=UDim2.fromOffset(700,440),BackgroundColor3=C.bg,BackgroundTransparency=1,BorderSizePixel=0,GroupTransparency=1})
+ round(panel,15)
+ -- Local frosted-glass appearance: no global Lighting blur or camera modification.
+ local glass=new("Frame",panel,{Name="SapphireGlass",Size=UDim2.fromScale(1,1),BackgroundColor3=Color3.new(1,1,1),BackgroundTransparency=.14,BorderSizePixel=0,Active=false})
+ round(glass,15)
+ new("UIGradient",glass,{Rotation=126,Color=ColorSequence.new({
+  ColorSequenceKeypoint.new(0,Color3.fromRGB(45,74,151)),
+  ColorSequenceKeypoint.new(.38,Color3.fromRGB(25,43,100)),
+  ColorSequenceKeypoint.new(1,Color3.fromRGB(9,17,43))
+ })})
+ local rim=new("UIStroke",glass,{Color=Color3.fromRGB(120,155,255),Transparency=.45,Thickness=1})
+ new("UIGradient",rim,{Rotation=115,Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,.05),NumberSequenceKeypoint.new(1,.65)})})
  local scale=new("UIScale",panel,{Scale=1})
  local function resize()
   local v=gui.AbsoluteSize
@@ -113,10 +123,11 @@ function WYX:CreateWindow(opts)
  resize(); connect(gui:GetPropertyChangedSignal("AbsoluteSize"),resize)
  local top=new("Frame",panel,{BackgroundTransparency=1,Size=UDim2.new(1,0,0,54),Active=true})
  text(top,"WYX",18,UDim2.fromOffset(48,0),UDim2.fromOffset(48,54),C.text,true)
- text(top,"HUB",18,UDim2.fromOffset(94,0),UDim2.fromOffset(48,54),C.blue,true)
+ text(top,"HUB",18,UDim2.fromOffset(94,0),UDim2.fromOffset(48,54),Color3.fromRGB(139,170,255),true)
+ local separator=new("Frame",top,{BackgroundColor3=Color3.fromRGB(115,145,225),BackgroundTransparency=.62,BorderSizePixel=0,Position=UDim2.new(0,12,1,-1),Size=UDim2.new(1,-24,0,1)})
  local mini=btn(top,"−",UDim2.new(1,-43,0,12),UDim2.fromOffset(30,30))
  mini.Activated:Connect(function() panel.Visible=false end)
- local rail=new("Frame",panel,{BackgroundColor3=C.panel,Position=UDim2.fromOffset(10,58),Size=UDim2.new(0,54,1,-68)})
+ local rail=new("Frame",panel,{BackgroundColor3=C.panel,BackgroundTransparency=.28,Position=UDim2.fromOffset(10,58),Size=UDim2.new(0,54,1,-68)})
  round(rail,9)
  new("UIListLayout",rail,{HorizontalAlignment=Enum.HorizontalAlignment.Center,Padding=UDim.new(0,5)})
  new("UIPadding",rail,{PaddingTop=UDim.new(0,7)})
