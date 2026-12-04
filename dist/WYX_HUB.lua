@@ -1,18 +1,18 @@
--- WYX HUB Obsidian standalone / LocalScript in StarterPlayerScripts.
+-- WYX HUB Obsidian / Horizon update. LocalScript in StarterPlayerScripts.
 local Intro=(function()
 -- WYX HUB / Sapphire intro v2
 local TweenService=game:GetService("TweenService")
 local RunService=game:GetService("RunService")
 local AssetService=game:GetService("AssetService")
 local Intro={}
-local W,H=144,192
-local top=Color3.fromRGB(92,137,255)
-local bottom=Color3.fromRGB(16,36,112)
-local neon=Color3.fromRGB(141,178,255)
--- Rebuilt cubic contours, with a cutout; normalized to original silhouette.
+local W,H=384,512
+local top=Color3.fromRGB(245,245,249)
+local bottom=Color3.fromRGB(245,245,249)
+local neon=Color3.fromRGB(226,232,255)
+-- Reconstructed from the supplied original flame silhouette; cubic Bézier paths.
 local curves={
-{{.60,0},{.84,.15},{1,.42},{1,.64},{1,.85},{.79,1},{.50,1},{.22,1},{0,.85},{0,.64},{0,.46},{.075,.32},{.20,.21},{.18,.33},{.29,.43},{.43,.40},{.64,.36},{.69,.24},{.60,0}},
-{{.75,.45},{.67,.52},{.56,.55},{.43,.57},{.32,.59},{.28,.64},{.28,.72},{.28,.82},{.36,.87},{.45,.86},{.60,.86},{.77,.76},{.78,.64},{.79,.58},{.77,.50},{.75,.45}}
+{{.60,0},{.84,.15},{1,.39},{1,.61},{1,.84},{.79,1},{.50,1},{.22,1},{0,.84},{0,.64},{0,.47},{.075,.32},{.20,.21},{.196,.32},{.30,.40},{.43,.40},{.60,.40},{.66,.24},{.60,0}},
+{{.75,.45},{.67,.52},{.55,.55},{.43,.57},{.32,.59},{.28,.64},{.28,.72},{.28,.81},{.36,.86},{.45,.86},{.60,.86},{.77,.76},{.79,.65},{.80,.59},{.77,.50},{.75,.45}}
 }
 local function make(class,parent,props)
  local o=Instance.new(class)
@@ -57,7 +57,7 @@ local function gradient(y)
  return top:Lerp(bottom,math.clamp(y,0,1))
 end
 local function hdFill(parent)
- local rw,rh=384,512
+ local rw,rh=768,1024
  local image=AssetService:CreateEditableImage({Size=Vector2.new(rw,rh)})
  if not image then error("EditableImage budget unavailable") end
  local ok,result=pcall(function()
@@ -85,7 +85,7 @@ local function hdFill(parent)
    if y%64==63 then task.wait() end
   end
   image:WritePixelsBuffer(Vector2.zero,Vector2.new(rw,rh),rgba)
-  local label=make("ImageLabel",parent,{Name="FlameHD",BackgroundTransparency=1,Size=UDim2.fromScale(1,1),ImageContent=Content.fromObject(image),ZIndex=12})
+  local label=make("ImageLabel",parent,{Name="FlameHD",BackgroundTransparency=1,Size=UDim2.fromScale(1,1),ImageContent=Content.fromObject(image),ImageTransparency=1,ResampleMode=Enum.ResamplerMode.Default,ZIndex=12})
   parent.Destroying:Once(function() image:Destroy() end)
   return label
  end)
@@ -98,7 +98,7 @@ local function fallback(parent)
   local xs=intersections(y+.5)
   local c=gradient(y/H)
   for i=1,#xs-1,2 do
-   make("Frame",parent,{BackgroundColor3=c,BorderSizePixel=0,Position=UDim2.fromOffset(xs[i],y),Size=UDim2.fromOffset(xs[i+1]-xs[i],1.05),ZIndex=12})
+   make("Frame",parent,{BackgroundColor3=c,BorderSizePixel=0,Position=UDim2.fromOffset(xs[i],y),Size=UDim2.fromOffset(xs[i+1]-xs[i],1.05),BackgroundTransparency=1,ZIndex=12})
   end
  end
 end
@@ -110,7 +110,7 @@ end
 function Intro.logo(parent,size,position)
  local root=make("Frame",parent,{Name="WYXFlame",AnchorPoint=Vector2.new(.5,.5),Position=position,Size=UDim2.fromOffset(W,H),BackgroundTransparency=1,ZIndex=12})
  local scale=make("UIScale",root,{Scale=size/H})
- local fill=make("CanvasGroup",root,{BackgroundTransparency=1,Size=UDim2.fromScale(1,1),GroupTransparency=1,ZIndex=12})
+ local fill=make("Frame",root,{BackgroundTransparency=1,Size=UDim2.fromScale(1,1),ZIndex=12})
  local ready=false
  task.spawn(function()
   local ok=pcall(hdFill,fill)
@@ -125,10 +125,10 @@ function Intro.logo(parent,size,position)
    local d=b-a
    local length=d.Magnitude
    if length>.01 then
-    local core=line(root,a,d,1.55,neon,0,15)
-    local mid=line(root,a,d,4.8,Color3.fromRGB(65,105,225),.65,14)
-    local halo=line(root,a,d,9.5,Color3.fromRGB(45,82,225),.90,13)
-    table.insert(segments,{a=a,dir=d.Unit,start=total,length=length,layers={{core,1.55},{mid,4.8},{halo,9.5}}})
+    local core=line(root,a,d,4.8,neon,0,15)
+    local mid=line(root,a,d,12,Color3.fromRGB(120,145,245),.68,14)
+    local halo=line(root,a,d,23,Color3.fromRGB(90,115,230),.93,13)
+    table.insert(segments,{a=a,dir=d.Unit,start=total,length=length,layers={{core,4.8},{mid,12},{halo,23}}})
     total+=length
    end
   end
@@ -136,14 +136,15 @@ function Intro.logo(parent,size,position)
  return {root=root,scale=scale,fill=fill,segments=segments,total=total,ready=function() return ready end}
 end
 function Intro.play(gui,target,reducedMotion,onMove)
- local mark=Intro.logo(gui,156,UDim2.fromScale(.5,.43))
- local spinner=make("Frame",gui,{AnchorPoint=Vector2.new(.5,.5),Position=UDim2.new(.5,0,.43,112),Size=UDim2.fromOffset(28,28),BackgroundTransparency=1,ZIndex=16})
+ local mark=Intro.logo(gui,150,UDim2.fromScale(.5,.43))
+ local label=make("TextLabel",gui,{AnchorPoint=Vector2.new(.5,.5),Position=UDim2.new(.5,0,.43,88),Size=UDim2.fromOffset(250,22),BackgroundTransparency=1,Text="WYX HUB",TextColor3=Color3.fromRGB(237,239,247),TextSize=15,Font=Enum.Font.GothamMedium,TextTransparency=1,ZIndex=16})
+ local spinner=make("Frame",gui,{AnchorPoint=Vector2.new(.5,.5),Position=UDim2.new(.5,0,.43,118),Size=UDim2.fromOffset(28,28),BackgroundTransparency=1,ZIndex=16})
  for i=0,23 do
   local a=i*math.pi/12
   local d=make("Frame",spinner,{AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromOffset(14+10*math.cos(a),14+10*math.sin(a)),Size=UDim2.fromOffset(3.1,1.8),Rotation=math.deg(a)+90,BackgroundColor3=neon,BackgroundTransparency=.08+.90*i/23,BorderSizePixel=0,ZIndex=16})
   make("UICorner",d,{CornerRadius=UDim.new(1,0)})
  end
- local duration=reducedMotion and .18 or 2.05
+ local duration=reducedMotion and .18 or 2.1
  local t0=os.clock()
  local previous=0
  local index=1
@@ -153,7 +154,7 @@ function Intro.play(gui,target,reducedMotion,onMove)
    local f=layer[1]
    f.Visible=amount>0
    f.Position=UDim2.fromOffset(pos.X,pos.Y)
-   f.Size=UDim2.fromOffset(amount+.35,layer[2])
+   f.Size=UDim2.fromOffset(amount+1.1,layer[2])
   end
  end
  repeat
@@ -172,13 +173,16 @@ function Intro.play(gui,target,reducedMotion,onMove)
  until os.clock()-t0>=duration or not gui.Parent
  if not gui.Parent then return end
  for i=index,#mark.segments do reveal(mark.segments[i],mark.segments[i].length) end
- local deadline=os.clock()+3
+ local deadline=os.clock()+8
  while not mark.ready() and os.clock()<deadline and gui.Parent do
   spinner.Rotation=(os.clock()-t0)*240
   RunService.RenderStepped:Wait()
  end
  if not gui.Parent then return end
- tween(mark.fill,.55,{GroupTransparency=0})
+ for _,child in ipairs(mark.fill:GetChildren()) do
+  if child:IsA("ImageLabel") then tween(child,.55,{ImageTransparency=0}) elseif child:IsA("Frame") then tween(child,.55,{BackgroundTransparency=0}) end
+ end
+ tween(label,.4,{TextTransparency=0})
  for _,s in ipairs(mark.segments) do
   for _,layer in ipairs(s.layers) do tween(layer[1],.6,{BackgroundTransparency=1}) end
  end
@@ -187,7 +191,7 @@ function Intro.play(gui,target,reducedMotion,onMove)
   spinner.Rotation=(os.clock()-t0)*240
   RunService.RenderStepped:Wait()
  end
- spinner:Destroy()
+ spinner:Destroy();label:Destroy()
  if not gui.Parent then return end
  for _,s in ipairs(mark.segments) do for _,layer in ipairs(s.layers) do layer[1]:Destroy() end end
  if onMove then onMove() end
@@ -278,20 +282,35 @@ local function invoke(callback,value)
  end
 end
 -- Rounded geometric icons; rasterized with analytic antialiasing when supported.
+local function curve(a,b,c,d)
+ local points={}
+ for i=0,12 do
+  local t=i/12;local u=1-t
+  table.insert(points,{u^3*a[1]+3*u*u*t*b[1]+3*u*t*t*c[1]+t^3*d[1],u^3*a[2]+3*u*u*t*b[2]+3*u*t*t*c[2]+t^3*d[2]})
+ end
+ return points
+end
+local function join(...)
+ local result={}
+ for _,segment in ipairs({...}) do
+  for i,p in ipairs(segment) do if i>1 or #result==0 then table.insert(result,p) end end
+ end
+ return result
+end
 local icons={
- Home={lines={{{3,11},{12,3},{21,11}},{{5.5,10},{5.5,20},{18.5,20},{18.5,10}},{{9,20},{9,14},{15,14},{15,20}}}},
- Aim={rings={{12,12,7.2}},lines={{{12,2},{12,7}},{{12,17},{12,22}},{{2,12},{7,12}},{{17,12},{22,12}}}},
- Visuals={rings={{12,12,3}},lines={{{2,12},{5,8},{9,5.8},{12,5},{15,5.8},{19,8},{22,12},{19,16},{15,18.2},{12,19},{9,18.2},{5,16},{2,12}}}},
- Misc={lines={{{4,20},{11,13}},{{9,15},{4,10},{4,6},{8,9},{11,6},{8,3},{12,3},{16,7},{15,11},{21,17},{17,21},{11,15}}}},
- Server={rings={{9,8,3},{17,10,2.3}},lines={{{3,20},{3,17},{5,14},{9,13},{13,14},{15,17},{15,20},{3,20}},{{16,14},{20,15},{22,18},{22,20},{18,20}}}},
- Settings={rings={{12,12,3.3}},lines={{{9,2},{15,2},{16,5},{19,6},{22,10},{20,13},{21,17},{17,20},{14,19},{12,22},{9,19},{5,20},{2,16},{4,12},{2,9},{5,5},{8,5},{9,2}}}}
+ Home={lines={{{3,10.5},{12,3.5},{21,10.5}},join({{5.5,9},{5.5,19}},curve({5.5,19},{5.5,20.1},{6.4,20.5},{7,20.5}),{{7,20.5},{10,20.5},{10,14.5},{14,14.5},{14,20.5},{17,20.5}},curve({17,20.5},{18.1,20.5},{18.5,20},{18.5,19}),{{18.5,19},{18.5,9}})}},
+ Aim={rings={{12,12,7}},lines={{{12,2.5},{12,7}},{{12,17},{12,21.5}},{{2.5,12},{7,12}},{{17,12},{21.5,12}}}},
+ Visuals={rings={{12,12,2.6}},lines={join(curve({2,12},{4.5,8.4},{8,5.6},{12,5.6}),curve({12,5.6},{16,5.6},{19.5,8.4},{22,12}),curve({22,12},{19.5,15.6},{16,18.4},{12,18.4}),curve({12,18.4},{8,18.4},{4.5,15.6},{2,12}))}},
+ Misc={lines={join({{4,19},{8.5,14.5}},curve({8.5,14.5},{5.5,13},{4.3,10.2},{5,7}),{{5,7},{8.7,10.7},{11.4,8},{7.7,4.3}},curve({7.7,4.3},{12.5,3},{16,6.5},{15,11.5}),{{15,11.5},{20,16.5},{16.5,20},{11.5,15},{7,19.5}},curve({7,19.5},{6,20.7},{4.8,20.4},{4,19}))}},
+ Server={rings={{8.5,7.3,3},{17,8.7,2.3}},lines={join({{2.5,20},{2.5,17.4}},curve({2.5,17.4},{2.5,14.5},{5.3,13},{8.5,13}),curve({8.5,13},{11.8,13},{14.5,14.5},{14.5,17.4}),{{14.5,17.4},{14.5,20}}),join(curve({17,13.8},{20.2,13.8},{21.5,15.4},{21.5,17.5}),{{21.5,17.5},{21.5,20}})}},
+ Settings={rings={{12,12,3.2}},lines={{{9.5,2.5},{14.5,2.5},{15.1,5},{17,6},{19.4,5.5},{21.5,9},{19.7,10.7},{19.7,13.3},{21.5,15},{19.4,18.5},{17,18},{15.1,19},{14.5,21.5},{9.5,21.5},{8.9,19},{7,18},{4.6,18.5},{2.5,15},{4.3,13.3},{4.3,10.7},{2.5,9},{4.6,5.5},{7,6},{8.9,5},{9.5,2.5}}}}
 }
 local function icon(parent,name)
  local data=icons[name] or icons.Home
- local f=new("Frame",parent,{BackgroundTransparency=1,AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),Size=UDim2.fromOffset(24,24)})
+ local f=new("Frame",parent,{BackgroundTransparency=1,AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),Size=UDim2.fromOffset(22,22)})
  local iconImage
  local ok=pcall(function()
-  local n=96
+  local n=128
   local image=AssetService:CreateEditableImage({Size=Vector2.new(n,n)})
   assert(image,"image unavailable")
   iconImage=image
@@ -303,17 +322,17 @@ local function icon(parent,name)
     for i=1,#path-1 do
      local a=Vector2.new(path[i][1],path[i][2]);local b=Vector2.new(path[i+1][1],path[i+1][2])
      local d=b-a
-     local t=math.clamp((p-a):Dot(d)/d:Dot(d),0,1)
+     local t=d:Dot(d)>0 and math.clamp((p-a):Dot(d)/d:Dot(d),0,1) or 0
      distance=math.min(distance,(p-a-d*t).Magnitude)
     end
    end
    for _,ring in ipairs(data.rings or {}) do distance=math.min(distance,math.abs((p-Vector2.new(ring[1],ring[2])).Magnitude-ring[3])) end
    local k=(y*n+x)*4
    buffer.writeu8(pixels,k,245);buffer.writeu8(pixels,k+1,245);buffer.writeu8(pixels,k+2,249)
-   buffer.writeu8(pixels,k+3,math.floor(math.clamp((.92-distance)*4+.5,0,1)*255))
+   buffer.writeu8(pixels,k+3,math.floor(math.clamp((.78-distance)*(n/24)+.5,0,1)*255))
   end end
   image:WritePixelsBuffer(Vector2.zero,Vector2.new(n,n),pixels)
-  new("ImageLabel",f,{Size=UDim2.fromScale(1,1),BackgroundTransparency=1,ImageContent=Content.fromObject(image)})
+  new("ImageLabel",f,{Size=UDim2.fromScale(1,1),BackgroundTransparency=1,ImageContent=Content.fromObject(image),ResampleMode=Enum.ResamplerMode.Default})
   f.Destroying:Once(function() image:Destroy() end)
  end)
  if not ok then
@@ -368,7 +387,7 @@ end
 local function remoteCall(action,data)
  local remote=ReplicatedStorage:FindFirstChild("WYXHubService")
  if not remote and action=="load" then remote=ReplicatedStorage:WaitForChild("WYXHubService",4) end
- if not remote or not remote:IsA("RemoteFunction") then return false,"Servidor WYX indisponível" end
+ if not remote or not remote:IsA("RemoteFunction") then return false,"Recurso exige WYXService instalado no servidor da sua experiência." end
  local ok,a,b=pcall(function() return remote:InvokeServer(action,data) end)
  if not ok then return false,tostring(a) end
  return a,b
@@ -449,7 +468,7 @@ function WYX:CreateWindow(opts)
  self._ready=false
  table.clear(self._controls)
  table.clear(self.Flags)
- local panel=new("CanvasGroup",gui,{Name="Window",AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),Size=UDim2.fromOffset(700,440),BackgroundColor3=C.bg,BackgroundTransparency=1,BorderSizePixel=0,GroupTransparency=1})
+ local panel=new("Frame",gui,{Name="Window",AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),Size=UDim2.fromOffset(760,470),BackgroundColor3=C.bg,BackgroundTransparency=1,BorderSizePixel=0,Visible=false})
  round(panel,15)
  -- Obsidian black; faint neutral particles only within the window.
  local glass=new("Frame",panel,{Name="Obsidian",Size=UDim2.fromScale(1,1),BackgroundColor3=C.bg,BackgroundTransparency=.05,BorderSizePixel=0,Active=false,ClipsDescendants=true})
@@ -468,41 +487,57 @@ function WYX:CreateWindow(opts)
  local scale=new("UIScale",panel,{Scale=1})
  local function resize()
   local v=gui.AbsoluteSize
-  scale.Scale=math.clamp(math.min((v.X-24)/700,(v.Y-24)/440),.25,1)
+  scale.Scale=math.clamp(math.min((v.X-24)/760,(v.Y-24)/470),.25,1)
  end
  resize(); connect(gui:GetPropertyChangedSignal("AbsoluteSize"),resize)
- local top=new("Frame",panel,{BackgroundTransparency=1,Size=UDim2.new(1,0,0,54),Active=true})
- text(top,"WYX",18,UDim2.fromOffset(48,0),UDim2.fromOffset(48,54),C.text,true)
- text(top,"HUB",18,UDim2.fromOffset(94,0),UDim2.fromOffset(48,54),Color3.fromRGB(139,170,255),true)
- local separator=new("Frame",top,{BackgroundColor3=Color3.fromRGB(115,145,225),BackgroundTransparency=.62,BorderSizePixel=0,Position=UDim2.new(0,12,1,-1),Size=UDim2.new(1,-24,0,1)})
- local mini=btn(top,"−",UDim2.new(1,-43,0,12),UDim2.fromOffset(30,30))
+ local top=new("Frame",panel,{Name="TopBar",BackgroundTransparency=1,Size=UDim2.new(1,0,0,58),Active=true})
+ text(top,"WYX",14,UDim2.fromOffset(46,0),UDim2.fromOffset(33,58),C.text,true)
+ text(top,"HUB",14,UDim2.fromOffset(80,0),UDim2.fromOffset(34,58),C.muted,true)
+ new("Frame",top,{BackgroundColor3=C.line,BackgroundTransparency=.35,BorderSizePixel=0,Position=UDim2.new(0,12,1,-1),Size=UDim2.new(1,-24,0,1)})
+ local rail=new("Frame",top,{BackgroundTransparency=1,Position=UDim2.fromOffset(126,10),Size=UDim2.fromOffset(300,38)})
+ new("UIListLayout",rail,{FillDirection=Enum.FillDirection.Horizontal,VerticalAlignment=Enum.VerticalAlignment.Center,Padding=UDim.new(0,8),SortOrder=Enum.SortOrder.LayoutOrder})
+ local fps=text(top,"-- fps",11,UDim2.new(1,-229,0,0),UDim2.fromOffset(55,58),C.muted)
+ local chip=new("Frame",top,{BackgroundColor3=C.panel,Position=UDim2.new(1,-171,0,16),Size=UDim2.fromOffset(117,26),BorderSizePixel=0});round(chip,13);edge(chip)
+ local dot=new("Frame",chip,{BackgroundColor3=Color3.fromRGB(238,177,77),Size=UDim2.fromOffset(6,6),Position=UDim2.fromOffset(10,10),BorderSizePixel=0});round(dot,6)
+ local status=text(chip,"Local",11,UDim2.fromOffset(22,0),UDim2.new(1,-28,1,0),C.text)
+ local function refreshStatus()
+  local service=ReplicatedStorage:FindFirstChild("WYXHubService")
+  local ready=service and service:IsA("RemoteFunction")
+  status.Text=ready and "Servidor WYX" or "Modo local"
+  dot.BackgroundColor3=ready and C.green or Color3.fromRGB(238,177,77)
+ end
+ refreshStatus();connect(ReplicatedStorage.ChildAdded,refreshStatus);connect(ReplicatedStorage.ChildRemoved,refreshStatus)
+ local sample,frames=0,0
+ connect(RunService.RenderStepped,function(dt)
+  sample+=dt;frames+=1
+  if sample>=.5 then fps.Text=tostring(math.floor(frames/sample+.5)).." fps";sample=0;frames=0 end
+ end)
+ local mini=btn(top,"−",UDim2.new(1,-44,0,13),UDim2.fromOffset(31,31))
  mini.Activated:Connect(function() panel.Visible=false end)
- local rail=new("Frame",panel,{BackgroundColor3=C.panel,BackgroundTransparency=.28,Position=UDim2.fromOffset(10,58),Size=UDim2.new(0,54,1,-68)})
- round(rail,9)
- new("UIListLayout",rail,{HorizontalAlignment=Enum.HorizontalAlignment.Center,Padding=UDim.new(0,5)})
- new("UIPadding",rail,{PaddingTop=UDim.new(0,7)})
- local heading=text(panel,"Home",20,UDim2.fromOffset(82,58),UDim2.new(1,-104,0,32),C.text,true)
- local body=new("Frame",panel,{BackgroundTransparency=1,Position=UDim2.fromOffset(82,99),Size=UDim2.new(1,-97,1,-114)})
+ local heading=text(panel,"Home",21,UDim2.fromOffset(22,68),UDim2.new(1,-44,0,31),C.text,true)
+ local body=new("Frame",panel,{BackgroundTransparency=1,Position=UDim2.fromOffset(20,110),Size=UDim2.new(1,-40,1,-128)})
  local tabs={}
  local win={}
  local active
  local function selectTab(t)
-  if active then active.page.Visible=false; anim(active.button,{BackgroundColor3=C.panel}) end
+  if active then active.page.Visible=false; anim(active.button,{BackgroundColor3=C.panel,BackgroundTransparency=1}); active.indicator.Visible=false end
   active=t; bindLabel(heading,t.name); t.page.Visible=true; t.page.ScrollBarImageTransparency=.2
   t.page.Position=UDim2.fromOffset(8,0); anim(t.page,{Position=UDim2.fromOffset(0,0)},.22)
-  anim(t.button,{BackgroundColor3=C.blue}); anim(t.scale,{Scale=1},.2)
+  anim(t.button,{BackgroundColor3=C.hover,BackgroundTransparency=0});t.indicator.Visible=true; anim(t.scale,{Scale=1},.2)
  end
  function win:CreateTab(name,_icon)
-  local b=btn(rail,"",UDim2.new(),UDim2.fromOffset(40,40))
+  local b=btn(rail,"",UDim2.new(),UDim2.fromOffset(39,36))
+  b.BackgroundTransparency=1;b.LayoutOrder=#tabs+1
   icon(b,name)
+  local indicator=new("Frame",b,{AnchorPoint=Vector2.new(.5,1),Position=UDim2.new(.5,0,1,-1),Size=UDim2.fromOffset(14,2),BackgroundColor3=Color3.fromRGB(224,226,239),BorderSizePixel=0,Visible=false});round(indicator,2)
   local hoverScale=new("UIScale",b,{Scale=1})
   local page=new("ScrollingFrame",body,{BackgroundTransparency=1,BorderSizePixel=0,Size=UDim2.fromScale(1,1),CanvasSize=UDim2.new(),AutomaticCanvasSize=Enum.AutomaticSize.Y,ScrollBarThickness=3,ScrollBarImageColor3=C.blue,Visible=false})
   new("UIListLayout",page,{Padding=UDim.new(0,8),SortOrder=Enum.SortOrder.LayoutOrder})
-  local t={name=name,button=b,page=page,scale=hoverScale}
+  local t={name=name,button=b,page=page,scale=hoverScale,indicator=indicator}
   table.insert(tabs,t)
   b.Activated:Connect(function() selectTab(t) end)
-  b.MouseEnter:Connect(function() anim(hoverScale,{Scale=1.08},.18); if active~=t then anim(b,{BackgroundColor3=C.hover}) end end)
-  b.MouseLeave:Connect(function() anim(hoverScale,{Scale=1},.2); if active~=t then anim(b,{BackgroundColor3=C.panel}) end end)
+  b.MouseEnter:Connect(function() anim(hoverScale,{Scale=1.08},.18); if active~=t then anim(b,{BackgroundColor3=C.hover,BackgroundTransparency=.3}) end end)
+  b.MouseLeave:Connect(function() anim(hoverScale,{Scale=1},.2); if active~=t then anim(b,{BackgroundColor3=C.panel,BackgroundTransparency=1}) end end)
   if not active then selectTab(t) end
   if name=="Home" then account(page) end
   if name=="Server" then WYX:BuildServer(page) end
@@ -679,10 +714,15 @@ function WYX:CreateWindow(opts)
   local ok,logo=pcall(Intro.play,gui,function()
    local p=panel.AbsolutePosition+Vector2.new(26,27)*scale.Scale
    return UDim2.fromOffset(p.X,p.Y)
-  end,false,function() anim(panel,{GroupTransparency=0},.65) end)
+  end,false,function()
+   panel.Visible=true
+   local natural=scale.Scale
+   scale.Scale=natural*.94
+   anim(scale,{Scale=natural},.55)
+  end)
   if not gui.Parent then return end
   if ok and logo then logo.Parent=top; logo.Position=UDim2.fromOffset(26,27) elseif not ok then warn('[WYX Intro]',logo) end
-  panel.GroupTransparency=0
+  panel.Visible=true
   WYX._ready=true
  end)
  return win
@@ -790,7 +830,7 @@ local Config = {
     HitboxPart = "HumanoidRootPart",
     HitboxPreview = true,
     HitboxScale = 2,
-    HitboxMode = "Preview",
+    HitboxMode = "Physical",
     HitboxColor = Color3.fromRGB(65, 105, 225),
     HitboxTransparency = 0.8,
     MoveEnabled = false,
@@ -1221,94 +1261,54 @@ RunService:BindToRenderStep(
     end
 )
 
--- HITBOX | independent visual preview.
--- Physical changes are limited to Studio tests and never applied to live games.
-local ExpandedHitboxes = {}
-
-local function RestoreHitbox(Player)
-    local Data = ExpandedHitboxes[Player]
-    if not Data then return end
-    ExpandedHitboxes[Player] = nil
-    if Data.Preview then Data.Preview:Destroy() end
-    local Part = Data.Part
-    if Data.Modified and Part.Parent then
-        pcall(function()
-            Part.Size = Data.Size
-            Part.CanCollide = false
-            Part.CanQuery = Data.CanQuery
-            Part.CanCollide = Data.CanCollide
-        end)
-    end
+-- HITBOX | physical, server-authorized tagged targets; independent optional visual overlay.
+local CollectionService=game:GetService("CollectionService")
+local ExpandedHitboxes={}
+local sentPhysical=false
+local physicalState=false
+local physicalDirty=false
+local requestRunning=false
+local lastRequest=0
+local function RestoreHitbox(part)
+ local preview=ExpandedHitboxes[part]
+ ExpandedHitboxes[part]=nil
+ if preview then preview:Destroy() end
 end
-
 local function ClearHitboxes()
-    for Player in pairs(ExpandedHitboxes) do RestoreHitbox(Player) end
+ for part in pairs(ExpandedHitboxes) do RestoreHitbox(part) end
 end
-
 local function UpdateHitboxes()
-    if not Running or not Config.HitboxExpander then
-        ClearHitboxes()
-        return
-    end
-
-    local Physical = RunService:IsStudio() and Config.HitboxMode == "Physical (Studio)"
-    for _, Player in ipairs(Players:GetPlayers()) do
-        local Character = Player.Character
-        local Humanoid = Character and Character:FindFirstChildOfClass("Humanoid")
-        local Part = Character and Character:FindFirstChild(Config.HitboxPart)
-        if IsEnemy(Player) and Humanoid and Humanoid.Health > 0
-            and Part and Part:IsA("BasePart") then
-            local Data = ExpandedHitboxes[Player]
-            if Data and (Data.Part ~= Part or Data.Modified ~= Physical) then
-                RestoreHitbox(Player)
-                Data = nil
-            end
-            if not Data then
-                Data = {
-                    Part = Part, Size = Part.Size,
-                    CanCollide = Part.CanCollide, CanQuery = Part.CanQuery,
-                    Modified = Physical
-                }
-                ExpandedHitboxes[Player] = Data
-            end
-
-            -- Never resize a live opponent. The adornment has no physical collision.
-            if Physical then
-                Part.CanCollide = false
-                Part.CanQuery = true
-                Part.Size = Data.Size * math.clamp(Config.HitboxScale, 1, 5)
-            else
-                Data.Size = Part.Size
-            end
-
-            if Config.HitboxPreview then
-                if not Data.Preview then
-                    local Preview = Instance.new("BoxHandleAdornment")
-                    Preview.Name = "WYX_HitboxPreview"
-                    Preview.Adornee = Part
-                    Preview.AlwaysOnTop = false
-                    Preview.Parent = Gui
-                    Data.Preview = Preview
-                end
-                Data.Preview.Color3 = Config.HitboxColor
-                Data.Preview.Transparency = Config.HitboxTransparency
-                Data.Preview.Size = Data.Size * Config.HitboxScale
-            elseif Data.Preview then
-                Data.Preview:Destroy()
-                Data.Preview = nil
-            end
-        else
-            RestoreHitbox(Player)
-        end
-    end
+ local desired=Running and Config.HitboxExpander and Config.HitboxMode=="Physical" and math.clamp(Config.HitboxScale,1,5) or false
+ if desired~=sentPhysical and not requestRunning and os.clock()-lastRequest>.35 then
+  sentPhysical=desired;requestRunning=true;lastRequest=os.clock()
+  task.spawn(function()
+   local ok=Rayfield:ServerAction("hitbox",desired)
+   physicalState=ok and desired~=false
+   requestRunning=false
+   if not Running and desired~=false and ok then Rayfield:ServerAction("hitbox",false,true) end
+  end)
+ end
+ if not Running or not Config.HitboxExpander or not Config.HitboxPreview then ClearHitboxes();return end
+ local live={}
+ for _,part in ipairs(CollectionService:GetTagged("WYXHitboxTarget")) do
+  if part:IsA("BasePart") and part:IsDescendantOf(workspace) then
+   live[part]=true
+   local adorn=ExpandedHitboxes[part]
+   if not adorn then
+    adorn=Instance.new("BoxHandleAdornment");adorn.Name="WYX_Hitbox";adorn.Adornee=part;adorn.AlwaysOnTop=false;adorn.Parent=Gui;ExpandedHitboxes[part]=adorn
+   end
+   adorn.Color3=Config.HitboxColor
+   adorn.Transparency=Config.HitboxTransparency
+   adorn.Size=Config.HitboxMode=="Physical" and part.Size or part.Size*Config.HitboxScale
+  end
+ end
+ for part in pairs(ExpandedHitboxes) do if not live[part] then RestoreHitbox(part) end end
 end
-
-table.insert(Connections, Players.PlayerRemoving:Connect(RestoreHitbox))
+table.insert(Connections,CollectionService:GetInstanceRemovedSignal("WYXHitboxTarget"):Connect(RestoreHitbox))
 task.spawn(function()
-    while Running do
-        UpdateHitboxes()
-        task.wait(0.15)
-    end
+ while Running do UpdateHitboxes();task.wait(.15) end
+ if sentPhysical then Rayfield:ServerAction("hitbox",false,true) end
+ ClearHitboxes()
 end)
 
 -- MOVEMENT | client-side local character controller. Server-authoritative games may override it.
@@ -1719,26 +1719,27 @@ TriggerTab:CreateButton({
     end
 })
 
-HitboxTab:CreateSection("Visualizacao e testes")
+HitboxTab:CreateSection("Hitbox")
 HitboxTab:CreateParagraph({
-    Title = "Modo seguro",
-    Content = "Preview: amplia apenas o desenho, sem alterar a fisica. Physical: somente Studio e limitado a 5x."
+    Title = "Hitbox física",
+    Content = "Physical: altera Size e CanQuery nas peças autorizadas pelo servidor (até 5x). Preview: somente contorno."
 })
 HitboxTab:CreateDropdown({
     Name = "Hitbox Mode",
-    Options = {"Preview", "Physical (Studio)"},
+    Options = {"Physical", "Preview"},
     CurrentOption = {Config.HitboxMode},
     MultipleOptions = false,
     Flag = "HitboxMode",
     Callback = function(Value)
-        Config.HitboxMode = type(Value) == "table" and Value[1] or Value
+        local mode=type(Value) == "table" and Value[1] or Value
+        Config.HitboxMode = mode=="Physical (Studio)" and "Physical" or mode
         ClearHitboxes()
         UpdateHitboxes()
     end
 })
 
 HitboxTab:CreateToggle({
-    Name = "Enable Hitbox Preview / Test",
+    Name = "Enable Hitbox",
     CurrentValue = Config.HitboxExpander,
     Flag = "HitboxExpander",
     Callback = function(Value)
@@ -1748,14 +1749,14 @@ HitboxTab:CreateToggle({
 })
 
 HitboxTab:CreateSlider({
-    Name = "Preview Size (physical max 5x)",
-    Range = {1, 20},
+    Name = "Hitbox Size",
+    Range = {1, 5},
     Increment = 0.5,
     Suffix = "x",
     CurrentValue = Config.HitboxScale,
     Flag = "HitboxScale",
     Callback = function(Value)
-        Config.HitboxScale = math.clamp(Value, 1, 20)
+        Config.HitboxScale = math.clamp(Value, 1, 5)
         if Config.HitboxExpander then
             UpdateHitboxes()
         end
