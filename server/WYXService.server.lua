@@ -113,9 +113,108 @@ query.OnInvoke=function(point)
  return matches
 end
 query.Parent=game:GetService("ServerStorage")
+-- Authorized spectator/admin locomotion. Server owns creation and cleanup.
+local flightInput=Instance.new("RemoteEvent")
+flightInput.Name="WYXMovementInput"
+local flights,clips={},{}
+local function getAvatar(p)
+ local char=p.Character
+ local hum=char and char:FindFirstChildOfClass("Humanoid")
+ local root=char and char:FindFirstChild("HumanoidRootPart")
+ if not hum or hum.Health<=0 or not root or not root:IsA("BasePart") then return end
+ return char,hum,root
+end
+local function stopFly(p)
+ local d=flights[p];flights[p]=nil
+ if not d then return end
+ d.velocity:Destroy();d.attachment:Destroy()
+ if d.hum.Parent then d.hum.PlatformStand=d.platform;d.hum.AutoRotate=d.rotate end
+ if d.root.Parent then
+  d.root.AssemblyLinearVelocity=Vector3.zero
+  pcall(function() d.root:SetNetworkOwnershipAuto() end)
+ end
+end
+local function stopClip(p)
+ local d=clips[p];clips[p]=nil
+ if not d then return end
+ for part,original in pairs(d.parts) do
+  if part.Parent then part.CanCollide=original end
+ end
+end
+local function startFly(p)
+ local char,hum,root=getAvatar(p)
+ if not char or root.Anchored or hum.SeatPart then return false,"Personagem indisponível ou sentado." end
+ stopFly(p)
+ local attachment=Instance.new("Attachment");attachment.Name="WYXFlightAttachment";attachment.Parent=root
+ local velocity=Instance.new("LinearVelocity")
+ velocity.Name="WYXFlightVelocity";velocity.Attachment0=attachment
+ velocity.RelativeTo=Enum.ActuatorRelativeTo.World
+ velocity.VelocityConstraintMode=Enum.VelocityConstraintMode.Vector
+ velocity.ForceLimitsEnabled=true
+ velocity.MaxForce=math.max(10000,root.AssemblyMass*(workspace.Gravity+400)*4)
+ velocity.VectorVelocity=Vector3.zero;velocity.Parent=root
+ flights[p]={char=char,hum=hum,root=root,attachment=attachment,velocity=velocity,platform=hum.PlatformStand,rotate=hum.AutoRotate,last=os.clock(),inputAt=0}
+ hum.PlatformStand=true;hum.AutoRotate=false
+ pcall(function() root:SetNetworkOwner(nil) end)
+ return true
+end
+local function startClip(p)
+ local char,hum=getAvatar(p)
+ if not char then return false,"Personagem indisponível." end
+ stopClip(p)
+ clips[p]={char=char,hum=hum,parts={},last=os.clock()}
+ return true
+end
+local function finite(n) return type(n)=="number" and n==n and math.abs(n)<math.huge end
+flightInput.OnServerEvent:Connect(function(p,dir,speed,clipAlive)
+ if not authorized(p) then stopFly(p);stopClip(p);return end
+ local now=os.clock()
+ local c=clips[p]
+ if c and clipAlive==true then c.last=now end
+ local f=flights[p]
+ if not f or now-f.inputAt<1/35 then return end
+ if typeof(dir)~="Vector3" or not finite(dir.X) or not finite(dir.Y) or not finite(dir.Z) or not finite(speed) then return end
+ f.inputAt=now;f.last=now
+ local magnitude=dir.Magnitude
+ if not finite(magnitude) then return end
+ f.velocity.VectorVelocity=(magnitude>1 and dir.Unit or dir)*math.clamp(speed,10,100)
+end)
+RunService.PreSimulation:Connect(function()
+ local now=os.clock()
+ for p,d in pairs(flights) do
+  if p.Character~=d.char or d.hum.Health<=0 or not d.root.Parent or not d.velocity.Parent or now-d.last>3 then stopFly(p)
+  elseif now-d.last>.45 then d.velocity.VectorVelocity=Vector3.zero end
+ end
+ for p,d in pairs(clips) do
+  if p.Character~=d.char or d.hum.Health<=0 or now-d.last>3 then stopClip(p)
+  else
+   for _,part in ipairs(d.char:GetDescendants()) do
+    if part:IsA("BasePart") and not part:FindFirstAncestorOfClass("Tool") then
+     if d.parts[part]==nil then d.parts[part]=part.CanCollide end
+     if part.CanCollide then part.CanCollide=false end
+    end
+   end
+   for part,original in pairs(d.parts) do
+    if not part:IsDescendantOf(d.char) then
+     if part.Parent then part.CanCollide=original end
+     d.parts[part]=nil
+    end
+   end
+  end
+ end
+end)
+flightInput.Parent=ReplicatedStorage
 remote.OnServerInvoke=function(p,action,data)
  if action=="capabilities" then
-  return true,{version=3,authorized=authorized(p),physicalTargets=#CollectionService:GetTagged("WYXHitboxTarget")}
+  return true,{version=4,authorized=authorized(p),physicalTargets=#CollectionService:GetTagged("WYXHitboxTarget")}
+ elseif action=="fly" or action=="noclip" then
+  if not authorized(p) then return false,"Recurso restrito a administradores autorizados." end
+  if type(data)~="boolean" then return false,"Estado inválido." end
+  if action=="fly" then
+   if data then return startFly(p) else stopFly(p);return true end
+  else
+   if data then return startClip(p) else stopClip(p);return true end
+  end
  elseif action=="hitbox" then
   if not authorized(p) then return false,"Hitbox física requer autorização do servidor." end
   if data==false then if hitboxOwner==p then clearHitboxes() end;return true end
@@ -173,5 +272,5 @@ remote.OnServerInvoke=function(p,action,data)
  end
  return false,"Ação desconhecida"
 end
-Players.PlayerRemoving:Connect(function(p) restore(p);lastSave[p]=nil;if hitboxOwner==p then clearHitboxes() end end)
+Players.PlayerRemoving:Connect(function(p) stopFly(p);stopClip(p);restore(p);lastSave[p]=nil;if hitboxOwner==p then clearHitboxes() end end)
 remote.Parent=ReplicatedStorage
