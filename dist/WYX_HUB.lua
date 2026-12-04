@@ -1,4 +1,4 @@
--- WYX HUB Sapphire / standalone. LocalScript in StarterPlayerScripts.
+-- WYX HUB Obsidian standalone / LocalScript in StarterPlayerScripts.
 local Intro=(function()
 -- WYX HUB / Sapphire intro v2
 local TweenService=game:GetService("TweenService")
@@ -208,8 +208,38 @@ local Tween=game:GetService("TweenService")
 local Marketplace=game:GetService("MarketplaceService")
 local RunService=game:GetService("RunService")
 local LocalPlayer=Players.LocalPlayer
-local WYX={Flags={},_connections={},_controls={},_ready=false}
-local C={bg=Color3.fromRGB(21,34,86),panel=Color3.fromRGB(18,29,65),hover=Color3.fromRGB(39,63,123),line=Color3.fromRGB(85,117,202),blue=Color3.fromRGB(65,105,225),text=Color3.fromRGB(239,242,249),muted=Color3.fromRGB(170,190,226),green=Color3.fromRGB(57,211,145)}
+local WYX={Flags={},Friends={},_connections={},_controls={},_ready=false,Language="pt",AutoSave=false,_revision=0,_labels={}}
+local C={bg=Color3.fromRGB(11,11,13),panel=Color3.fromRGB(23,23,27),hover=Color3.fromRGB(36,36,43),line=Color3.fromRGB(55,55,63),blue=Color3.fromRGB(65,105,225),text=Color3.fromRGB(243,243,247),muted=Color3.fromRGB(154,157,170),green=Color3.fromRGB(57,211,145)}
+local ReplicatedStorage=game:GetService("ReplicatedStorage")
+local AssetService=game:GetService("AssetService")
+local translations={
+ Home={"Início","Home","Inicio","主页"}, Aim={"Mira","Aim","Puntería","瞄准"}, Visuals={"Visuais","Visuals","Visuales","视觉"}, Misc={"Misc","Misc","Varios","杂项"}, Server={"Servidor","Server","Servidor","服务器"}, Settings={"Configurações","Settings","Ajustes","设置"},
+ ["Combat"]={"Mira assistida","Aim","Puntería","瞄准"},["Triggerbot"]={"Disparo automático","Trigger","Disparo automático","自动触发"},["Timing and diagnostics"]={"Tempo e diagnóstico","Timing and diagnostics","Tiempo y diagnóstico","时间与诊断"},["Visualizacao e testes"]={"Hitbox","Hitbox","Hitbox","碰撞箱"},
+ ["Enable Aimbot"]={"Ativar mira","Enable aim","Activar puntería","启用瞄准"},["Aimbot FOV"]={"Campo da mira","Aim FOV","Campo de mira","瞄准范围"},["Smoothness"]={"Suavidade","Smoothness","Suavidad","平滑度"},["Target Part"]={"Parte do alvo","Target part","Parte del objetivo","目标部位"},["Team Check"]={"Verificar equipe","Team check","Comprobar equipo","队伍检测"},["Wall Check"]={"Verificar paredes","Wall check","Comprobar paredes","墙体检测"},
+ ["Enable Triggerbot"]={"Ativar disparo","Enable trigger","Activar disparo","启用触发"},["Trigger Aim Position"]={"Posição da mira","Aim position","Posición de mira","瞄准位置"},["Trigger Fire Method"]={"Método de disparo","Fire method","Método de disparo","触发方式"},["Fire Interval"]={"Intervalo de disparo","Fire interval","Intervalo de disparo","触发间隔"},["Input Pulse"]={"Pulso de entrada","Input pulse","Pulso de entrada","输入脉冲"},["Raycast Distance"]={"Distância do raio","Raycast distance","Distancia del rayo","射线距离"},["Debug Output"]={"Diagnóstico","Debug output","Diagnóstico","调试输出"},["Check Trigger Status"]={"Ver status","Check status","Ver estado","检查状态"},
+ ["Hitbox Mode"]={"Modo de hitbox","Hitbox mode","Modo hitbox","碰撞箱模式"},["Enable Hitbox Preview / Test"]={"Ativar prévia","Enable preview","Activar vista previa","启用预览"},["Preview Size (physical max 5x)"]={"Tamanho da prévia","Preview size","Tamaño de vista","预览尺寸"},["Hitbox Part"]={"Parte da hitbox","Hitbox part","Parte hitbox","碰撞部位"},["Show Hitbox Preview"]={"Exibir prévia","Show preview","Mostrar vista","显示预览"},["Preview Color"]={"Cor da prévia","Preview color","Color de vista","预览颜色"},["Preview Transparency"]={"Transparência","Transparency","Transparencia","透明度"},
+ Movement={"Movimento","Movement","Movimiento","移动"},["Enable Movement"]={"Ativar movimento","Enable movement","Activar movimiento","启用移动"},["Movement Method"]={"Método de movimento","Movement method","Método de movimiento","移动方式"},["Movement Speed"]={"Velocidade","Movement speed","Velocidad","移动速度"},["Enable Fly"]={"Ativar voo","Enable fly","Activar vuelo","启用飞行"},["Fly Speed"]={"Velocidade de voo","Fly speed","Velocidad de vuelo","飞行速度"},["FOV Visuals"]={"Visual da mira","Aim visuals","Visual de mira","瞄准显示"},["Show FOV Circle"]={"Mostrar círculo FOV","Show FOV circle","Mostrar círculo FOV","显示范围圈"},["FOV Color"]={"Cor do FOV","FOV color","Color FOV","范围颜色"},
+ Camera={"Câmera","Camera","Cámara","相机"},["Custom Camera FOV"]={"FOV personalizado","Custom camera FOV","FOV personalizado","自定义视野"},["Camera FOV"]={"FOV da câmera","Camera FOV","FOV de cámara","相机视野"},["Player ESP"]={"Visualização de jogadores","Player ESP","Visualización de jugadores","玩家显示"},["Enable ESP"]={"Ativar ESP","Enable ESP","Activar ESP","启用显示"},["Name ESP"]={"Nomes","Names","Nombres","名称"},["Health ESP"]={"Vida","Health","Salud","生命值"},["Distance ESP"]={"Distância","Distance","Distancia","距离"},["ESP Color"]={"Cor ESP","ESP color","Color ESP","显示颜色"},["ESP Outline"]={"Contorno","Outline","Contorno","轮廓"},["ESP Health Bar"]={"Barra de vida","Health bar","Barra de salud","生命条"},["ESP Max Distance"]={"Distância máxima","Max distance","Distancia máxima","最大距离"},["ESP Text Size"]={"Tamanho do texto","Text size","Tamaño de texto","文字大小"},["ESP Visible Only"]={"Somente visíveis","Visible only","Solo visibles","仅可见"},
+ ["Auto Save"]={"Salvamento automático","Automatic save","Guardado automático","自动保存"},["Save Now"]={"Salvar agora","Save now","Guardar ahora","立即保存"},["Language"]={"Idioma","Language","Idioma","语言"},["Background Motion"]={"Animar fundo","Background motion","Animar fondo","背景动画"},["Rejoin"]={"Reconectar","Rejoin","Reconectar","重新加入"},["New Server"]={"Novo servidor","New server","Nuevo servidor","新服务器"},["Leave Game"]={"Sair do jogo","Leave game","Salir del juego","退出游戏"},["Unload Script"]={"Fechar interface","Close interface","Cerrar interfaz","关闭界面"},["Tutorial"]={"Tutorial","Tutorial","Tutorial","教程"}, ["Fly"]={"Voo","Fly","Vuelo","飞行"},["K: abrir/fechar • Mira: RMB • Fly: WASD, Espaço e Ctrl • Servidor: selecione um jogador • Clique na cor para abrir a roda HSV."]={"K: abrir/fechar • Mira: RMB • Fly: WASD, Espaço e Ctrl • Servidor: selecione um jogador • Clique na cor para abrir a roda HSV.","K: toggle menu • Aim: RMB • Fly: WASD, Space and Ctrl • Server: select a player • Click a color for HSV wheel.","K: abrir/cerrar • Mira: RMB • Vuelo: WASD, Espacio y Ctrl • Servidor: selecciona un jugador • Pulsa un color para la rueda HSV.","K：打开/关闭 • 瞄准：右键 • 飞行：WASD、空格和Ctrl • 服务器：选择玩家 • 点击颜色打开HSV色轮。"},["Execute"]={"Executar","Run","Ejecutar","执行"},["Search players"]={"Buscar jogadores","Search players","Buscar jugadores","搜索玩家"},["Select player"]={"Selecione um jogador","Select a player","Selecciona un jugador","选择玩家"},["Add friend"]={"Marcar como amigo","Mark as friend","Marcar como amigo","标记好友"},["Remove friend"]={"Remover amigo","Remove friend","Eliminar amigo","移除好友"},["Teleport"]={"Teleportar","Teleport","Teletransportar","传送"},["Connected"]={"Roblox conectado","Roblox connected","Roblox conectado","Roblox 已连接"},["Current game"]={"Experiência atual","Current experience","Experiencia actual","当前体验"},["Discord optional"]={"Integração externa opcional","Optional desktop integration","Integración externa opcional","可选桌面集成"}
+}
+local langIndex={pt=1,en=2,es=3,zh=4}
+local function tr(s)
+ local t=translations[s]
+ return t and t[langIndex[WYX.Language] or 1] or s
+end
+function WYX:SetLanguage(lang)
+ local names={["Português"]="pt",English="en",["Español"]="es",["简体中文"]="zh"}
+ lang=names[lang] or lang
+ self.Language=langIndex[lang] and lang or "pt"
+ for label,key in pairs(self._labels) do
+  if label.Parent then label.Text=tr(key) else self._labels[label]=nil end
+ end
+end
+local function bindLabel(label,key)
+ WYX._labels[label]=key
+ label.Text=tr(key)
+ return label
+end
 local function new(class,p,props)
  local x=Instance.new(class)
  for k,v in pairs(props or {}) do x[k]=v end
@@ -224,11 +254,16 @@ local function anim(x,props,t)
  return a
 end
 local function text(p,s,size,pos,dim,color,bold)
- return new("TextLabel",p,{BackgroundTransparency=1,Text=tostring(s),TextSize=size,TextColor3=color or C.text,Font=bold and Enum.Font.GothamBold or Enum.Font.Gotham,Position=pos,Size=dim,TextXAlignment=Enum.TextXAlignment.Left,TextTruncate=Enum.TextTruncate.AtEnd})
+ local label=new("TextLabel",p,{BackgroundTransparency=1,Text=tostring(s),TextSize=size,TextColor3=color or C.text,Font=bold and Enum.Font.GothamBold or Enum.Font.Gotham,Position=pos,Size=dim,TextXAlignment=Enum.TextXAlignment.Left,TextTruncate=Enum.TextTruncate.AtEnd})
+ if translations[s] then bindLabel(label,s) end
+ return label
 end
 local function btn(p,s,pos,dim)
  local b=new("TextButton",p,{AutoButtonColor=false,Text=s,TextSize=13,Font=Enum.Font.GothamMedium,TextColor3=C.text,BackgroundColor3=C.panel,Position=pos,Size=dim})
- round(b,7)
+ round(b,9)
+ if translations[s] then bindLabel(b,s) end
+ b.MouseEnter:Connect(function() if b.Parent then anim(b,{TextColor3=Color3.new(1,1,1)},.15) end end)
+ b.MouseLeave:Connect(function() if b.Parent then anim(b,{TextColor3=C.text},.18) end end)
  return b
 end
 local function connect(signal,fn)
@@ -242,35 +277,69 @@ local function invoke(callback,value)
   if not ok then warn("[WYX callback]",err) end
  end
 end
--- Stroke icons, not emoji or glyph placeholders.
+-- Rounded geometric icons; rasterized with analytic antialiasing when supported.
 local icons={
- Home={{{3,11},{12,3},{21,11}},{{6,9},{6,21},{18,21},{18,9}},{{10,21},{10,15},{14,15},{14,21}}},
- Aimbot={{{12,2},{12,8}},{{12,16},{12,22}},{{2,12},{8,12}},{{16,12},{22,12}},{{8,5},{16,5},{19,8},{19,16},{16,19},{8,19},{5,16},{5,8},{8,5}}},
- Trigger={{{13,2},{5,14},{11,14},{10,22},{20,9},{13,9},{13,2}}},
- Hitbox={{{3,8},{3,3},{8,3}},{{16,3},{21,3},{21,8}},{{21,16},{21,21},{16,21}},{{8,21},{3,21},{3,16}},{{8,12},{16,12}},{{12,8},{12,16}}},
- Movement={{{12,2},{12,22}},{{2,12},{22,12}},{{8,6},{12,2},{16,6}},{{8,18},{12,22},{16,18}},{{6,8},{2,12},{6,16}},{{18,8},{22,12},{18,16}}},
- Visuals={{{2,12},{6,7},{12,5},{18,7},{22,12},{18,17},{12,19},{6,17},{2,12}},{{12,8},{16,12},{12,16},{8,12},{12,8}}},
- Settings={{{9,2},{15,2},{16,5},{19,6},{22,10},{20,13},{21,17},{17,20},{14,19},{12,22},{9,19},{5,20},{2,16},{4,12},{2,9},{5,5},{8,5},{9,2}},{{9,9},{15,9},{15,15},{9,15},{9,9}}}
+ Home={lines={{{3,11},{12,3},{21,11}},{{5.5,10},{5.5,20},{18.5,20},{18.5,10}},{{9,20},{9,14},{15,14},{15,20}}}},
+ Aim={rings={{12,12,7.2}},lines={{{12,2},{12,7}},{{12,17},{12,22}},{{2,12},{7,12}},{{17,12},{22,12}}}},
+ Visuals={rings={{12,12,3}},lines={{{2,12},{5,8},{9,5.8},{12,5},{15,5.8},{19,8},{22,12},{19,16},{15,18.2},{12,19},{9,18.2},{5,16},{2,12}}}},
+ Misc={lines={{{4,20},{11,13}},{{9,15},{4,10},{4,6},{8,9},{11,6},{8,3},{12,3},{16,7},{15,11},{21,17},{17,21},{11,15}}}},
+ Server={rings={{9,8,3},{17,10,2.3}},lines={{{3,20},{3,17},{5,14},{9,13},{13,14},{15,17},{15,20},{3,20}},{{16,14},{20,15},{22,18},{22,20},{18,20}}}},
+ Settings={rings={{12,12,3.3}},lines={{{9,2},{15,2},{16,5},{19,6},{22,10},{20,13},{21,17},{17,20},{14,19},{12,22},{9,19},{5,20},{2,16},{4,12},{2,9},{5,5},{8,5},{9,2}}}}
 }
 local function icon(parent,name)
+ local data=icons[name] or icons.Home
  local f=new("Frame",parent,{BackgroundTransparency=1,AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),Size=UDim2.fromOffset(24,24)})
- for _,path in ipairs(icons[name] or icons.Home) do
-  for i=1,#path-1 do
-   local a,b=path[i],path[i+1]
+ local iconImage
+ local ok=pcall(function()
+  local n=96
+  local image=AssetService:CreateEditableImage({Size=Vector2.new(n,n)})
+  assert(image,"image unavailable")
+  iconImage=image
+  local pixels=buffer.create(n*n*4)
+  for y=0,n-1 do for x=0,n-1 do
+   local p=Vector2.new((x+.5)*24/n,(y+.5)*24/n)
+   local distance=math.huge
+   for _,path in ipairs(data.lines or {}) do
+    for i=1,#path-1 do
+     local a=Vector2.new(path[i][1],path[i][2]);local b=Vector2.new(path[i+1][1],path[i+1][2])
+     local d=b-a
+     local t=math.clamp((p-a):Dot(d)/d:Dot(d),0,1)
+     distance=math.min(distance,(p-a-d*t).Magnitude)
+    end
+   end
+   for _,ring in ipairs(data.rings or {}) do distance=math.min(distance,math.abs((p-Vector2.new(ring[1],ring[2])).Magnitude-ring[3])) end
+   local k=(y*n+x)*4
+   buffer.writeu8(pixels,k,245);buffer.writeu8(pixels,k+1,245);buffer.writeu8(pixels,k+2,249)
+   buffer.writeu8(pixels,k+3,math.floor(math.clamp((.92-distance)*4+.5,0,1)*255))
+  end end
+  image:WritePixelsBuffer(Vector2.zero,Vector2.new(n,n),pixels)
+  new("ImageLabel",f,{Size=UDim2.fromScale(1,1),BackgroundTransparency=1,ImageContent=Content.fromObject(image)})
+  f.Destroying:Once(function() image:Destroy() end)
+ end)
+ if not ok then
+  if iconImage then iconImage:Destroy() end
+  local function stroke(a,b)
    local dx,dy=b[1]-a[1],b[2]-a[2]
-   local line=new("Frame",f,{BackgroundColor3=C.text,BorderSizePixel=0,AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromOffset((a[1]+b[1])/2,(a[2]+b[2])/2),Size=UDim2.fromOffset(math.sqrt(dx*dx+dy*dy)+.6,1.6),Rotation=math.deg(math.atan2(dy,dx))})
-   round(line,2)
+   local l=new("Frame",f,{BackgroundColor3=C.text,BorderSizePixel=0,AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromOffset((a[1]+b[1])/2,(a[2]+b[2])/2),Size=UDim2.fromOffset(math.sqrt(dx*dx+dy*dy)+.6,1.7),Rotation=math.deg(math.atan2(dy,dx))})
+   round(l,2)
+  end
+  for _,path in ipairs(data.lines or {}) do for i=1,#path-1 do stroke(path[i],path[i+1]) end end
+  for _,r in ipairs(data.rings or {}) do
+   local q=new("Frame",f,{AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromOffset(r[1],r[2]),Size=UDim2.fromOffset(r[3]*2,r[3]*2),BackgroundTransparency=1})
+   round(q,24);new("UIStroke",q,{Color=C.text,Thickness=1.6})
   end
  end
 end
 local function card(p,h)
  local f=new("Frame",p,{BackgroundColor3=C.panel,BackgroundTransparency=.20,Size=UDim2.new(1,-4,0,h),BorderSizePixel=0})
- round(f,9); edge(f)
+ round(f,12); edge(f)
+ f.MouseEnter:Connect(function() anim(f,{BackgroundTransparency=.08},.18) end)
+ f.MouseLeave:Connect(function() anim(f,{BackgroundTransparency=.20},.24) end)
  return f
 end
 local function row(p,name,h)
  local f=card(p,h or 48)
- text(f,name,13,UDim2.fromOffset(13,0),UDim2.new(.56,-13,1,0),C.text,true)
+ text(f,name,13,UDim2.fromOffset(13,0),UDim2.new(.56,-13,0,h or 48),C.text,true)
  return f
 end
 local function account(p)
@@ -279,13 +348,13 @@ local function account(p)
  round(avatar,31)
  text(f,LocalPlayer.DisplayName,17,UDim2.fromOffset(90,10),UDim2.new(1,-103,0,26),C.text,true)
  text(f,"@"..LocalPlayer.Name,12,UDim2.fromOffset(90,35),UDim2.new(1,-103,0,19),C.muted)
- text(f,"●  Roblox conectado",12,UDim2.fromOffset(90,56),UDim2.new(1,-103,0,18),C.green)
+ text(f,"Connected",12,UDim2.fromOffset(90,56),UDim2.new(1,-103,0,18),C.green)
  task.spawn(function()
   local ok,image=pcall(function() return Players:GetUserThumbnailAsync(LocalPlayer.UserId,Enum.ThumbnailType.HeadShot,Enum.ThumbnailSize.Size150x150) end)
   if ok and avatar.Parent then avatar.Image=image end
  end)
  local g=card(p,72)
- text(g,"EXPERIÊNCIA ATUAL",10,UDim2.fromOffset(15,10),UDim2.new(1,-30,0,15),C.muted,true)
+ text(g,"Current game",10,UDim2.fromOffset(15,10),UDim2.new(1,-30,0,15),C.muted,true)
  local title=text(g,"Place "..tostring(game.PlaceId),16,UDim2.fromOffset(15,28),UDim2.new(1,-30,0,23),C.text,true)
  task.spawn(function()
   local ok,info=pcall(function() return Marketplace:GetProductInfo(game.PlaceId,Enum.InfoType.Asset) end)
@@ -294,7 +363,82 @@ local function account(p)
  local d=card(p,76)
  text(d,"DISCORD RICH PRESENCE",10,UDim2.fromOffset(15,10),UDim2.new(1,-30,0,16),C.muted,true)
  text(d,"WYX HUB  /  Desktop companion",14,UDim2.fromOffset(15,29),UDim2.new(1,-30,0,20),C.text,true)
- text(d,"Integração opcional • conexão não verificada",11,UDim2.fromOffset(15,50),UDim2.new(1,-30,0,16),C.muted)
+ text(d,"Discord optional",11,UDim2.fromOffset(15,50),UDim2.new(1,-30,0,16),C.muted)
+end
+local function remoteCall(action,data)
+ local remote=ReplicatedStorage:FindFirstChild("WYXHubService")
+ if not remote and action=="load" then remote=ReplicatedStorage:WaitForChild("WYXHubService",4) end
+ if not remote or not remote:IsA("RemoteFunction") then return false,"Servidor WYX indisponível" end
+ local ok,a,b=pcall(function() return remote:InvokeServer(action,data) end)
+ if not ok then return false,tostring(a) end
+ return a,b
+end
+function WYX:ServerAction(action,data,silent)
+ if (action=="rejoin" or action=="newServer") and self.AutoSave then self:SaveConfiguration(true) end
+ local ok,result=remoteCall(action,data)
+ if not silent then self:Notify({Title="WYX HUB",Content=ok and "Solicitação aceita." or tostring(result)}) end
+ return ok,result
+end
+function WYX:BuildServer(page)
+ local shell=card(page,316)
+ local query=new("TextBox",shell,{BackgroundColor3=C.hover,Text="",PlaceholderText=tr("Search players"),TextColor3=C.text,PlaceholderColor3=C.muted,Font=Enum.Font.Gotham,TextSize=12,Position=UDim2.fromOffset(12,12),Size=UDim2.new(.53,-16,0,34),ClearTextOnFocus=false})
+ round(query,8)
+ local list=new("ScrollingFrame",shell,{BackgroundTransparency=1,BorderSizePixel=0,Position=UDim2.fromOffset(12,54),Size=UDim2.new(.53,-16,1,-66),AutomaticCanvasSize=Enum.AutomaticSize.Y,CanvasSize=UDim2.new(),ScrollBarThickness=3})
+ new("UIListLayout",list,{Padding=UDim.new(0,5),SortOrder=Enum.SortOrder.LayoutOrder})
+ local detail=new("Frame",shell,{BackgroundColor3=C.bg,BackgroundTransparency=.25,Position=UDim2.new(.53,4,0,12),Size=UDim2.new(.47,-16,1,-24)})
+ round(detail,12);edge(detail)
+ local avatar=new("ImageLabel",detail,{BackgroundColor3=C.hover,AnchorPoint=Vector2.new(.5,0),Position=UDim2.new(.5,0,0,15),Size=UDim2.fromOffset(80,80),Image=""})
+ round(avatar,40)
+ local name=text(detail,"Select player",14,UDim2.fromOffset(6,104),UDim2.new(1,-12,0,23),C.text,true);name.TextXAlignment=Enum.TextXAlignment.Center
+ local handle=text(detail,"",11,UDim2.fromOffset(6,129),UDim2.new(1,-12,0,20),C.muted);handle.TextXAlignment=Enum.TextXAlignment.Center
+ local friend=btn(detail,"Add friend",UDim2.new(0,10,0,165),UDim2.new(1,-20,0,38))
+ local teleport=btn(detail,"Teleport",UDim2.new(0,10,0,211),UDim2.new(1,-20,0,38))
+ friend.Visible=false;teleport.Visible=false
+ local selected
+ local function thumbnail(plr,label)
+  task.spawn(function()
+   local ok,url=pcall(function() return Players:GetUserThumbnailAsync(plr.UserId,Enum.ThumbnailType.HeadShot,Enum.ThumbnailSize.Size150x150) end)
+   if ok and label.Parent and label:GetAttribute("UserId")==plr.UserId then label.Image=url end
+  end)
+ end
+ local function setSelected(plr)
+  selected=plr
+  avatar.Image="";avatar:SetAttribute("UserId",plr and plr.UserId or 0)
+  friend.Visible=plr~=nil and plr~=LocalPlayer
+  teleport.Visible=friend.Visible
+  if not plr then bindLabel(name,"Select player");handle.Text="";return end
+  WYX._labels[name]=nil;name.Text=plr.DisplayName;handle.Text="@"..plr.Name
+  bindLabel(friend,WYX.Friends[plr.UserId] and "Remove friend" or "Add friend")
+  thumbnail(plr,avatar)
+ end
+ local function refresh()
+  for _,child in ipairs(list:GetChildren()) do if child:IsA("GuiObject") then child:Destroy() end end
+  local roster=Players:GetPlayers()
+  table.sort(roster,function(a,b) return a.Name:lower()<b.Name:lower() end)
+  local q=query.Text:lower()
+  for _,plr in ipairs(roster) do
+   if q=="" or (plr.Name.." "..plr.DisplayName):lower():find(q,1,true) then
+    local entry=btn(list,"",UDim2.new(),UDim2.new(1,-5,0,47))
+    entry.BackgroundColor3=selected==plr and C.blue or C.hover
+    local pic=new("ImageLabel",entry,{BackgroundColor3=C.bg,Position=UDim2.fromOffset(7,6),Size=UDim2.fromOffset(34,34),Image=""});round(pic,17)
+    pic:SetAttribute("UserId",plr.UserId);thumbnail(plr,pic)
+    text(entry,plr.DisplayName,12,UDim2.fromOffset(48,5),UDim2.new(1,-54,0,20),C.text,true)
+    text(entry,"@"..plr.Name..(WYX.Friends[plr.UserId] and "  •" or ""),10,UDim2.fromOffset(48,24),UDim2.new(1,-54,0,17),C.muted)
+    entry.Activated:Connect(function() setSelected(plr);refresh() end)
+   end
+  end
+ end
+ friend.Activated:Connect(function()
+  if not selected or selected==LocalPlayer then return end
+  WYX.Friends[selected.UserId]=not WYX.Friends[selected.UserId] or nil
+  setSelected(selected);refresh();WYX:Changed()
+ end)
+ teleport.Activated:Connect(function() if selected and selected.Parent==Players then WYX:ServerAction("teleport",selected.UserId) end end)
+ connect(query:GetPropertyChangedSignal("Text"),refresh)
+ connect(Players.PlayerAdded,refresh)
+ connect(Players.PlayerRemoving,function(plr) if selected==plr then setSelected(nil) end;task.defer(function() if list.Parent then refresh() end end) end)
+ self._refreshRoster=refresh
+ refresh()
 end
 function WYX:CreateWindow(opts)
  local pg=LocalPlayer:WaitForChild("PlayerGui")
@@ -307,16 +451,20 @@ function WYX:CreateWindow(opts)
  table.clear(self.Flags)
  local panel=new("CanvasGroup",gui,{Name="Window",AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),Size=UDim2.fromOffset(700,440),BackgroundColor3=C.bg,BackgroundTransparency=1,BorderSizePixel=0,GroupTransparency=1})
  round(panel,15)
- -- Local frosted-glass appearance: no global Lighting blur or camera modification.
- local glass=new("Frame",panel,{Name="SapphireGlass",Size=UDim2.fromScale(1,1),BackgroundColor3=Color3.new(1,1,1),BackgroundTransparency=.14,BorderSizePixel=0,Active=false})
- round(glass,15)
- new("UIGradient",glass,{Rotation=126,Color=ColorSequence.new({
-  ColorSequenceKeypoint.new(0,Color3.fromRGB(45,74,151)),
-  ColorSequenceKeypoint.new(.38,Color3.fromRGB(25,43,100)),
-  ColorSequenceKeypoint.new(1,Color3.fromRGB(9,17,43))
- })})
- local rim=new("UIStroke",glass,{Color=Color3.fromRGB(120,155,255),Transparency=.45,Thickness=1})
- new("UIGradient",rim,{Rotation=115,Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,.05),NumberSequenceKeypoint.new(1,.65)})})
+ -- Obsidian black; faint neutral particles only within the window.
+ local glass=new("Frame",panel,{Name="Obsidian",Size=UDim2.fromScale(1,1),BackgroundColor3=C.bg,BackgroundTransparency=.05,BorderSizePixel=0,Active=false,ClipsDescendants=true})
+ round(glass,15);edge(glass)
+ local particles={}
+ for i=1,22 do
+  local dot=new("Frame",glass,{BackgroundColor3=Color3.fromRGB(105,116,141),BackgroundTransparency=.82,BorderSizePixel=0,Size=UDim2.fromOffset(i%3+1,i%3+1),Position=UDim2.fromScale((i*.618)%1,(i*.382)%1)})
+  round(dot,4);particles[i]=dot
+ end
+ local elapsed=0
+ connect(RunService.RenderStepped,function(dt)
+  if not panel.Visible or not WYX._ready or WYX.Flags.BackgroundMotion==false then return end
+  elapsed+=math.min(dt,.05)
+  for i,dot in ipairs(particles) do dot.Position=UDim2.fromScale((i*.618+elapsed*.006)%1,(i*.382-elapsed*(.009+i%3*.002))%1) end
+ end)
  local scale=new("UIScale",panel,{Scale=1})
  local function resize()
   local v=gui.AbsoluteSize
@@ -340,34 +488,37 @@ function WYX:CreateWindow(opts)
  local active
  local function selectTab(t)
   if active then active.page.Visible=false; anim(active.button,{BackgroundColor3=C.panel}) end
-  active=t; heading.Text=t.name; t.page.Visible=true; t.page.ScrollBarImageTransparency=.2
-  anim(t.button,{BackgroundColor3=C.blue})
+  active=t; bindLabel(heading,t.name); t.page.Visible=true; t.page.ScrollBarImageTransparency=.2
+  t.page.Position=UDim2.fromOffset(8,0); anim(t.page,{Position=UDim2.fromOffset(0,0)},.22)
+  anim(t.button,{BackgroundColor3=C.blue}); anim(t.scale,{Scale=1},.2)
  end
  function win:CreateTab(name,_icon)
   local b=btn(rail,"",UDim2.new(),UDim2.fromOffset(40,40))
   icon(b,name)
+  local hoverScale=new("UIScale",b,{Scale=1})
   local page=new("ScrollingFrame",body,{BackgroundTransparency=1,BorderSizePixel=0,Size=UDim2.fromScale(1,1),CanvasSize=UDim2.new(),AutomaticCanvasSize=Enum.AutomaticSize.Y,ScrollBarThickness=3,ScrollBarImageColor3=C.blue,Visible=false})
   new("UIListLayout",page,{Padding=UDim.new(0,8),SortOrder=Enum.SortOrder.LayoutOrder})
-  local t={name=name,button=b,page=page}
+  local t={name=name,button=b,page=page,scale=hoverScale}
   table.insert(tabs,t)
   b.Activated:Connect(function() selectTab(t) end)
-  b.MouseEnter:Connect(function() if active~=t then anim(b,{BackgroundColor3=C.hover}) end end)
-  b.MouseLeave:Connect(function() if active~=t then anim(b,{BackgroundColor3=C.panel}) end end)
+  b.MouseEnter:Connect(function() anim(hoverScale,{Scale=1.08},.18); if active~=t then anim(b,{BackgroundColor3=C.hover}) end end)
+  b.MouseLeave:Connect(function() anim(hoverScale,{Scale=1},.2); if active~=t then anim(b,{BackgroundColor3=C.panel}) end end)
   if not active then selectTab(t) end
   if name=="Home" then account(page) end
+  if name=="Server" then WYX:BuildServer(page) end
   function t:CreateSection(s)
-   return text(page,string.upper(s),11,UDim2.new(),UDim2.new(1,0,0,24),C.muted,true)
+   return text(page,s,11,UDim2.new(),UDim2.new(1,0,0,24),C.muted,true)
   end
   function t:CreateParagraph(o)
-   local f=card(page,74)
+   local f=card(page,90)
    text(f,o.Title,13,UDim2.fromOffset(13,6),UDim2.new(1,-26,0,20),C.text,true)
-   local l=text(f,o.Content,12,UDim2.fromOffset(13,28),UDim2.new(1,-26,0,40),C.muted)
+   local l=text(f,o.Content,12,UDim2.fromOffset(13,28),UDim2.new(1,-26,0,57),C.muted)
    l.TextWrapped=true; l.TextTruncate=Enum.TextTruncate.None
    return f
   end
   function t:CreateButton(o)
    local f=row(page,o.Name)
-   local b2=btn(f,"Executar",UDim2.new(1,-105,0,9),UDim2.fromOffset(91,30))
+   local b2=btn(f,"Execute",UDim2.new(1,-105,0,9),UDim2.fromOffset(91,30))
    b2.Activated:Connect(function() invoke(o.Callback) end)
    return f
   end
@@ -379,7 +530,7 @@ function WYX:CreateWindow(opts)
    local value=o.CurrentValue==true
    local control={}
    function control:Set(v)
-    value=v==true; anim(track,{BackgroundColor3=value and C.blue or C.line}); anim(knob,{Position=UDim2.fromOffset(value and 27 or 4,4)}); WYX.Flags[o.Flag or o.Name]=value; invoke(o.Callback,value)
+    value=v==true; anim(track,{BackgroundColor3=value and C.blue or C.line}); anim(knob,{Position=UDim2.fromOffset(value and 27 or 4,4)}); WYX.Flags[o.Flag or o.Name]=value; invoke(o.Callback,value); WYX:Changed()
    end
    track.BackgroundColor3=value and C.blue or C.line; knob.Position=UDim2.fromOffset(value and 27 or 4,4)
    track.Activated:Connect(function() control:Set(not value) end)
@@ -400,7 +551,7 @@ function WYX:CreateWindow(opts)
     local step=o.Increment or 1
     value=math.clamp(min+math.floor((v-min)/step+.5)*step,min,max)
     fill.Size=UDim2.fromScale((value-min)/(max-min),1); label.Text=string.format("%.3g %s",value,o.Suffix or "")
-    WYX.Flags[o.Flag or o.Name]=value; invoke(o.Callback,value)
+    WYX.Flags[o.Flag or o.Name]=value; invoke(o.Callback,value); WYX:Changed()
    end
    local drag=false
    local function update(x) control:Set(min+math.clamp((x-track.AbsolutePosition.X)/math.max(track.AbsoluteSize.X,1),0,1)*(max-min)) end
@@ -421,7 +572,7 @@ function WYX:CreateWindow(opts)
    local control={}
    local function close() expanded=false; menu.Visible=false; f.Size=UDim2.new(1,-4,0,48) end
    function control:Set(v)
-    val=type(v)=="table" and v[1] or v; b2.Text=tostring(val).."  ▾"; WYX.Flags[o.Flag or o.Name]=val; close(); invoke(o.Callback,{val})
+    val=type(v)=="table" and v[1] or v; b2.Text=tostring(val).."  ▾"; WYX.Flags[o.Flag or o.Name]=val; close(); invoke(o.Callback,{val}); WYX:Changed()
    end
    for _,v in ipairs(options) do
     local option=btn(menu,tostring(v),UDim2.new(),UDim2.new(1,0,0,28))
@@ -434,21 +585,82 @@ function WYX:CreateWindow(opts)
    return control
   end
   function t:CreateColorPicker(o)
-   local f=row(page,o.Name,64)
-   local swatch=btn(f,"",UDim2.new(.58,0,0,12),UDim2.fromOffset(26,26))
+   local f=row(page,o.Name,54)
    local value=o.Color or C.blue
-   swatch.BackgroundColor3=value
-   local field=new("TextBox",f,{BackgroundColor3=C.hover,Text="#"..value:ToHex(),TextColor3=C.text,TextSize=12,Font=Enum.Font.Gotham,ClearTextOnFocus=false,Position=UDim2.new(.65,0,0,12),Size=UDim2.new(.32,0,0,28)})
-   round(field,6)
-   local control={}
-   function control:Set(v)
-    value=v; swatch.BackgroundColor3=v; field.Text="#"..v:ToHex(); WYX.Flags[o.Flag or o.Name]=v; invoke(o.Callback,v)
-   end
-   field.FocusLost:Connect(function()
-    local hex=field.Text:gsub("#","")
-    if #hex==6 and hex:match("^%x+$") then control:Set(Color3.fromHex(hex)) else field.Text="#"..value:ToHex() end
+   local swatch=btn(f,"",UDim2.new(1,-143,0,11),UDim2.fromOffset(32,32))
+   swatch.BackgroundColor3=value;edge(swatch)
+   local hex=new("TextBox",f,{BackgroundColor3=C.hover,Text="#"..value:ToHex(),TextColor3=C.text,TextSize=12,Font=Enum.Font.Gotham,ClearTextOnFocus=false,Position=UDim2.new(1,-104,0,12),Size=UDim2.fromOffset(91,30)})
+   round(hex,8)
+   local popup=new("Frame",f,{BackgroundTransparency=1,Position=UDim2.fromOffset(14,56),Size=UDim2.new(1,-28,0,158),Visible=false})
+   local wheel=new("ImageButton",popup,{BackgroundTransparency=1,AutoButtonColor=false,Position=UDim2.fromOffset(4,2),Size=UDim2.fromOffset(150,150)})
+   local h,sat,v=value:ToHSV()
+   local wheelImage
+   local ok=pcall(function()
+    local n=192
+    local im=AssetService:CreateEditableImage({Size=Vector2.new(n,n)})
+    assert(im,"wheel unavailable")
+    wheelImage=im
+    local pixels=buffer.create(n*n*4)
+    for y=0,n-1 do for x=0,n-1 do
+     local dx,dy=(x+.5-n/2)/(n/2),(y+.5-n/2)/(n/2)
+     local radius=math.sqrt(dx*dx+dy*dy)
+     local hue=(math.atan2(dy,dx)/(2*math.pi))%1
+     local c=Color3.fromHSV(hue,math.min(radius,1),1)
+     local k=(y*n+x)*4
+     buffer.writeu8(pixels,k,math.floor(c.R*255+.5));buffer.writeu8(pixels,k+1,math.floor(c.G*255+.5));buffer.writeu8(pixels,k+2,math.floor(c.B*255+.5));buffer.writeu8(pixels,k+3,math.floor(math.clamp((1-radius)*n/2+.5,0,1)*255))
+    end end
+    im:WritePixelsBuffer(Vector2.zero,Vector2.new(n,n),pixels)
+    wheel.ImageContent=Content.fromObject(im)
+    wheel.Destroying:Once(function() im:Destroy() end)
    end)
-   WYX._controls[o.Flag or o.Name]=control; WYX.Flags[o.Flag or o.Name]=value
+   if not ok then
+    if wheelImage then wheelImage:Destroy() end
+    for ring=0,8 do
+     local n=ring==0 and 1 or ring*8
+     for i=0,n-1 do
+      local angle=i/n*math.pi*2;local radius=ring/8*66
+      local dot=new("Frame",wheel,{AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromOffset(75+math.cos(angle)*radius,75+math.sin(angle)*radius),Size=UDim2.fromOffset(19,19),BackgroundColor3=Color3.fromHSV(i/n,ring/8,1),BorderSizePixel=0})
+      round(dot,10)
+     end
+    end
+   end
+   local marker=new("Frame",wheel,{AnchorPoint=Vector2.new(.5,.5),Size=UDim2.fromOffset(12,12),BackgroundTransparency=1,ZIndex=5});round(marker,6);new("UIStroke",marker,{Color=Color3.new(1,1,1),Thickness=2})
+   local bar=btn(popup,"",UDim2.fromOffset(177,13),UDim2.new(1,-189,0,24))
+   local grad=new("UIGradient",bar,{Color=ColorSequence.new(Color3.new(0,0,0),Color3.fromHSV(h,sat,1))})
+   bar.BackgroundColor3=Color3.new(1,1,1)
+   local handle=new("Frame",bar,{AnchorPoint=Vector2.new(.5,.5),Size=UDim2.fromOffset(7,24),BackgroundColor3=C.text});round(handle,3)
+   local preview=new("Frame",popup,{BackgroundColor3=value,Position=UDim2.fromOffset(177,52),Size=UDim2.new(1,-189,0,55)});round(preview,10)
+   local control={}
+   local function sync()
+    swatch.BackgroundColor3=value;preview.BackgroundColor3=value;hex.Text="#"..value:ToHex()
+    grad.Color=ColorSequence.new(Color3.new(),Color3.fromHSV(h,sat,1))
+    marker.Position=UDim2.fromScale(.5+math.cos(h*2*math.pi)*sat*.5,.5+math.sin(h*2*math.pi)*sat*.5)
+    handle.Position=UDim2.fromScale(v,.5)
+   end
+   function control:Set(c)
+    if typeof(c)~="Color3" then return end
+    value=c;h,sat,v=c:ToHSV();sync();WYX.Flags[o.Flag or o.Name]=c;invoke(o.Callback,c);WYX:Changed()
+   end
+   local function choose(kind,pos)
+    if kind=="wheel" then
+     local d=(Vector2.new(pos.X,pos.Y)-wheel.AbsolutePosition-wheel.AbsoluteSize/2)/(wheel.AbsoluteSize.X/2)
+     h=(math.atan2(d.Y,d.X)/(2*math.pi))%1;sat=math.clamp(d.Magnitude,0,1)
+    else v=math.clamp((pos.X-bar.AbsolutePosition.X)/math.max(1,bar.AbsoluteSize.X),0,1) end
+    value=Color3.fromHSV(h,sat,v);sync();WYX.Flags[o.Flag or o.Name]=value;invoke(o.Callback,value);WYX:Changed()
+   end
+   local drag
+   for kind,object in pairs({wheel=wheel,bar=bar}) do
+    object.InputBegan:Connect(function(i) if i.UserInputType==Enum.UserInputType.MouseButton1 or i.UserInputType==Enum.UserInputType.Touch then drag=kind;choose(kind,i.Position) end end)
+   end
+   connect(Input.InputChanged,function(i) if drag and (i.UserInputType==Enum.UserInputType.MouseMovement or i.UserInputType==Enum.UserInputType.Touch) then choose(drag,i.Position) end end)
+   connect(Input.InputEnded,function(i) if i.UserInputType==Enum.UserInputType.MouseButton1 or i.UserInputType==Enum.UserInputType.Touch then drag=nil end end)
+   swatch.Activated:Connect(function() popup.Visible=not popup.Visible;anim(f,{Size=UDim2.new(1,-4,0,popup.Visible and 220 or 54)},.22) end)
+   hex.FocusLost:Connect(function()
+    local raw=hex.Text:gsub("#","")
+    if #raw==6 and raw:match("^%x+$") then control:Set(Color3.fromHex(raw)) else sync() end
+   end)
+   sync()
+   WYX._controls[o.Flag or o.Name]=control;WYX.Flags[o.Flag or o.Name]=value
    return control
   end
   return t
@@ -487,24 +699,59 @@ function WYX:Notify(o)
  local l=text(f,o.Content or "",12,UDim2.fromOffset(12,30),UDim2.new(1,-24,0,40),C.muted);l.TextWrapped=true;l.ZIndex=31
  task.delay(o.Duration or 4,function() if f.Parent then f:Destroy() end end)
 end
--- Only a session cache in Studio; no executor filesystem dependency.
-function WYX:SaveConfiguration()
- local pg=LocalPlayer:WaitForChild("PlayerGui")
- for name,value in pairs(self.Flags) do
-  pg:SetAttribute("WYX_"..name,value)
+-- Server-owned DataStore, with an explicitly session-only fallback.
+local function encode(flags)
+ local out={}
+ for k,v in pairs(flags) do
+  if typeof(v)=="Color3" then out[k]={color=v:ToHex()} elseif type(v)=="boolean" or type(v)=="number" or type(v)=="string" then out[k]=v end
  end
- self:Notify({Title="WYX HUB",Content="Preferências salvas nesta sessão."})
+ return out
+end
+function WYX:SaveConfiguration(silent)
+ if self._loading then return false end
+ local pg=LocalPlayer:WaitForChild("PlayerGui")
+ for name,value in pairs(self.Flags) do pg:SetAttribute("WYX_"..name,value) end
+ local friends={}
+ for id in pairs(self.Friends) do table.insert(friends,id) end
+ local ok,msg=remoteCall("save",{flags=encode(self.Flags),friends=friends})
+ if not silent or not ok then self:Notify({Title="WYX HUB",Content=ok and "Configuração persistida." or ("Somente sessão: "..tostring(msg))}) end
+ return ok
+end
+function WYX:Changed()
+ if self._loading or not self.AutoSave then return end
+ self._revision+=1
+ local current=self._revision
+ task.delay(6,function()
+  if not self.Gui or not self.AutoSave or self._revision~=current then return end
+  local ok=self:SaveConfiguration(true)
+  if not ok and ReplicatedStorage:FindFirstChild("WYXHubService") then
+   task.delay(12,function() if self.Gui and self.AutoSave and self._revision==current then self:SaveConfiguration(true) end end)
+  end
+ end)
 end
 function WYX:LoadConfiguration()
+ self._loading=true
  local pg=LocalPlayer:WaitForChild("PlayerGui")
- for name,control in pairs(self._controls) do
-  local value=pg:GetAttribute("WYX_"..name)
-  if value~=nil then control:Set(value) end
+ local ok,data=remoteCall("load")
+ if ok and type(data)=="table" then
+  for _,id in ipairs(data.friends or {}) do self.Friends[id]=true end
  end
+ for name,control in pairs(self._controls) do
+  local value
+  if ok and type(data)=="table" and type(data.flags)=="table" then value=data.flags[name] end
+  if type(value)=="table" and type(value.color)=="string" then
+   local valid,color=pcall(Color3.fromHex,value.color);value=valid and color or nil
+  end
+  if value==nil then value=pg:GetAttribute("WYX_"..name) end
+  if value~=nil then pcall(function() control:Set(value) end) end
+ end
+ self._loading=false
+ if self._refreshRoster then self._refreshRoster() end
 end
 function WYX:Destroy()
  for _,c in ipairs(self._connections) do c:Disconnect() end
  table.clear(self._connections)
+ self._refreshRoster=nil
  if self.Gui then self.Gui:Destroy(); self.Gui=nil end
 end
 return WYX
@@ -549,10 +796,17 @@ local Config = {
     MoveEnabled = false,
     MoveMode = "WalkSpeed",
     MoveSpeed = 24,
+    Fly = false,
+    FlySpeed = 40,
     CameraFOV = 70,
     CustomCameraFOV = false,
 
     ESP = false,
+    ESPOutline = true,
+    ESPHealthBar = false,
+    ESPVisibleOnly = false,
+    ESPMaxDistance = 1000,
+    ESPTextSize = 13,
     Names = true,
     Health = true,
     Distance = true,
@@ -586,11 +840,12 @@ local Window = Rayfield:CreateWindow({
 })
 
 local HomeTab = Window:CreateTab("Home", 0)
-local AimTab = Window:CreateTab("Aimbot", 0)
-local TriggerTab = Window:CreateTab("Trigger", 0)
-local HitboxTab = Window:CreateTab("Hitbox", 0)
-local MoveTab = Window:CreateTab("Movement", 0)
+local AimTab = Window:CreateTab("Aim", 0)
+local TriggerTab = AimTab
+local HitboxTab = AimTab
 local ESPTab = Window:CreateTab("Visuals", 0)
+local MoveTab = Window:CreateTab("Misc", 0)
+local ServerTab = Window:CreateTab("Server", 0)
 local SettingsTab = Window:CreateTab("Settings", 0)
 
 HomeTab:CreateSection("WYX HUB | V3")
@@ -629,7 +884,7 @@ Stroke.Parent = Circle
 -- TARGET CHECK
 
 local function IsEnemy(player)
-    if player == LP then
+    if player == LP or Rayfield.Friends[player.UserId] then
         return false
     end
 
@@ -1064,6 +1319,7 @@ local function RestoreMovement()
     if Data and Data.Humanoid.Parent then
         pcall(function() Data.Humanoid.WalkSpeed = Data.WalkSpeed end)
     end
+    if Data then task.spawn(function() Rayfield:ServerAction("movement",false,true) end) end
 end
 
 local MoveRay = RaycastParams.new()
@@ -1087,6 +1343,10 @@ table.insert(Connections, RunService.Heartbeat:Connect(function(dt)
     end
     local Direction = Humanoid.MoveDirection
     if Config.MoveMode == "WalkSpeed" then
+        if MoveBaseline.sent ~= Config.MoveSpeed then
+            MoveBaseline.sent=Config.MoveSpeed
+            task.spawn(function() Rayfield:ServerAction("movement",Config.MoveSpeed,true) end)
+        end
         Humanoid.WalkSpeed = Config.MoveSpeed
     elseif Direction.Magnitude > 0.001 then
         local Delta = Direction * Config.MoveSpeed * math.min(dt, 0.05)
@@ -1105,6 +1365,43 @@ table.insert(Connections, RunService.Heartbeat:Connect(function(dt)
     elseif Config.MoveMode == "CFrame" then
         Humanoid.WalkSpeed = 0
     end
+end))
+
+-- Fly is available only with authorization from the experience server.
+local FlightAllowed=false
+local FlyBaseline=nil
+local function StopFlight()
+    if FlyBaseline and FlyBaseline.hum.Parent then FlyBaseline.hum.PlatformStand=FlyBaseline.platform end
+    FlyBaseline=nil
+end
+local function SetFlight(enabled)
+    Config.Fly=false
+    if enabled then
+        FlightAllowed=Rayfield:ServerAction("authorized",nil,true)
+        Config.Fly=FlightAllowed==true
+        if not Config.Fly then Rayfield:Notify({Title="WYX HUB",Content="Voo requer autorização do servidor."}) end
+    else StopFlight() end
+end
+table.insert(Connections,RunService.Heartbeat:Connect(function()
+    if not Running or not Config.Fly or not FlightAllowed then StopFlight();return end
+    local char=LP.Character
+    local hum=char and char:FindFirstChildOfClass("Humanoid")
+    local root=char and char:FindFirstChild("HumanoidRootPart")
+    if not hum or not root or hum.Health<=0 then StopFlight();return end
+    if not FlyBaseline or FlyBaseline.hum~=hum then StopFlight();FlyBaseline={hum=hum,platform=hum.PlatformStand} end
+    local cam=workspace.CurrentCamera
+    if not cam then return end
+    local dir=Vector3.zero
+    if not UIS:GetFocusedTextBox() then
+        if UIS:IsKeyDown(Enum.KeyCode.W) then dir+=cam.CFrame.LookVector end
+        if UIS:IsKeyDown(Enum.KeyCode.S) then dir-=cam.CFrame.LookVector end
+        if UIS:IsKeyDown(Enum.KeyCode.D) then dir+=cam.CFrame.RightVector end
+        if UIS:IsKeyDown(Enum.KeyCode.A) then dir-=cam.CFrame.RightVector end
+        if UIS:IsKeyDown(Enum.KeyCode.Space) then dir+=Vector3.yAxis end
+        if UIS:IsKeyDown(Enum.KeyCode.LeftControl) then dir-=Vector3.yAxis end
+    end
+    hum.PlatformStand=true
+    root.AssemblyLinearVelocity=dir.Magnitude>0 and dir.Unit*Config.FlySpeed or Vector3.zero
 end))
 
 -- Local camera preferences. Restore the previous camera FOV on disable/unload.
@@ -1180,7 +1477,11 @@ local function CreateESP(player)
     Label.TextSize = 13
     Label.Parent = Billboard
 
+    local Bar=Instance.new("Frame")
+    Bar.Size=UDim2.fromOffset(80,4);Bar.Position=UDim2.new(.5,-40,1,-5);Bar.BackgroundColor3=Color3.fromRGB(30,30,35);Bar.BorderSizePixel=0;Bar.Parent=Billboard
+    local Fill=Instance.new("Frame");Fill.Size=UDim2.fromScale(1,1);Fill.BackgroundColor3=Color3.fromRGB(55,210,105);Fill.BorderSizePixel=0;Fill.Parent=Bar
     ESPObjects[player] = {
+        Bar=Bar,Fill=Fill,
         Character = Character,
         Highlight = Highlight,
         Billboard = Billboard,
@@ -1208,7 +1509,8 @@ task.spawn(function()
                 if IsEnemy(player)
                     and Humanoid
                     and Humanoid.Health > 0
-                    and Root then
+                    and Root and workspace.CurrentCamera
+                    and (workspace.CurrentCamera.CFrame.Position-Root.Position).Magnitude<=Config.ESPMaxDistance then
 
                     local Data = ESPObjects[player]
 
@@ -1218,6 +1520,12 @@ task.spawn(function()
                     end
 
                     if Data then
+                        Data.Highlight.Enabled=Config.ESPOutline
+                        Data.Highlight.DepthMode=Config.ESPVisibleOnly and Enum.HighlightDepthMode.Occluded or Enum.HighlightDepthMode.AlwaysOnTop
+                        Data.Billboard.AlwaysOnTop=not Config.ESPVisibleOnly
+                        Data.Bar.Visible=Config.ESPHealthBar
+                        Data.Fill.Size=UDim2.fromScale(math.clamp(Humanoid.Health/math.max(1,Humanoid.MaxHealth),0,1),1)
+                        Data.Label.TextSize=Config.ESPTextSize
                         Data.Highlight.FillColor = Config.ESPColor
                         Data.Highlight.OutlineColor = Config.ESPColor
 
@@ -1527,6 +1835,9 @@ MoveTab:CreateSlider({
     Callback = function(Value) Config.MoveSpeed = Value end
 })
 
+MoveTab:CreateSection("Fly")
+MoveTab:CreateToggle({Name="Enable Fly",CurrentValue=false,Flag="Fly",Callback=SetFlight})
+MoveTab:CreateSlider({Name="Fly Speed",Range={10,100},Increment=1,CurrentValue=Config.FlySpeed,Flag="FlySpeed",Callback=function(v) Config.FlySpeed=v end})
 AimTab:CreateSection("FOV Visuals")
 
 AimTab:CreateToggle({
@@ -1616,22 +1927,37 @@ ESPTab:CreateColorPicker({
     end
 })
 
+ESPTab:CreateToggle({Name="ESP Outline",CurrentValue=true,Flag="ESPOutline",Callback=function(v) Config.ESPOutline=v end})
+ESPTab:CreateToggle({Name="ESP Health Bar",CurrentValue=false,Flag="ESPHealthBar",Callback=function(v) Config.ESPHealthBar=v end})
+ESPTab:CreateToggle({Name="ESP Visible Only",CurrentValue=false,Flag="ESPVisibleOnly",Callback=function(v) Config.ESPVisibleOnly=v end})
+ESPTab:CreateSlider({Name="ESP Max Distance",Range={50,2000},Increment=25,CurrentValue=1000,Flag="ESPMaxDistance",Callback=function(v) Config.ESPMaxDistance=v end})
+ESPTab:CreateSlider({Name="ESP Text Size",Range={10,22},Increment=1,CurrentValue=13,Flag="ESPTextSize",Callback=function(v) Config.ESPTextSize=v end})
+
 -- SETTINGS
 
 SettingsTab:CreateSection("WYX HUB")
 
 SettingsTab:CreateParagraph({
-    Title = "WYX Universal",
-    Content = "Aimbot & Visuals | RMB to aim | K to toggle UI"
+    Title = "Tutorial",
+    Content = "K: abrir/fechar • Mira: RMB • Fly: WASD, Espaço e Ctrl • Servidor: selecione um jogador • Clique na cor para abrir a roda HSV."
 })
 
 SettingsTab:CreateButton({
-    Name = "Session Preferences",
+    Name = "Save Now",
     Callback = function()
         local OK, Error = pcall(function() Rayfield:SaveConfiguration() end)
         if not OK then warn("[WYX Save] " .. tostring(Error)) end
     end
 })
+SettingsTab:CreateToggle({Name="Auto Save",CurrentValue=false,Flag="AutoSave",Callback=function(v) Rayfield.AutoSave=v; if v then Rayfield:Changed() elseif not Rayfield._loading then task.spawn(function() Rayfield:SaveConfiguration(true) end) end end})
+SettingsTab:CreateToggle({Name="Background Motion",CurrentValue=true,Flag="BackgroundMotion",Callback=function() end})
+SettingsTab:CreateDropdown({Name="Language",Options={"Português","English","Español","简体中文"},CurrentOption={"Português"},Flag="Language",Callback=function(v) Rayfield:SetLanguage(v[1]) end})
+SettingsTab:CreateButton({Name="Rejoin",Callback=function() Rayfield:ServerAction("rejoin") end})
+SettingsTab:CreateButton({Name="New Server",Callback=function() Rayfield:ServerAction("newServer") end})
+local leaveConfirm=0
+SettingsTab:CreateButton({Name="Leave Game",Callback=function()
+ if os.clock()-leaveConfirm<5 and leaveConfirm>0 then if Rayfield.AutoSave then Rayfield:SaveConfiguration(true) end; LP:Kick("WYX HUB: sessão encerrada.") else leaveConfirm=os.clock();Rayfield:Notify({Title="WYX HUB",Content="Clique novamente em Sair do jogo para confirmar."}) end
+end})
 SettingsTab:CreateButton({
     Name = "Unload Script",
     Callback = function()
@@ -1649,6 +1975,7 @@ SettingsTab:CreateButton({
         ClearESP()
         ClearHitboxes()
         RestoreMovement()
+        StopFlight()
         RestoreCameraFOV()
         Gui:Destroy()
         Rayfield:Destroy()
