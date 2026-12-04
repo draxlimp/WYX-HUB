@@ -6,7 +6,7 @@ local Tween=game:GetService("TweenService")
 local Marketplace=game:GetService("MarketplaceService")
 local RunService=game:GetService("RunService")
 local LocalPlayer=Players.LocalPlayer
-local WYX={Flags={},_connections={}}
+local WYX={Flags={},_connections={},_controls={},_ready=false}
 local C={bg=Color3.fromRGB(13,14,19),panel=Color3.fromRGB(20,23,30),hover=Color3.fromRGB(30,35,46),line=Color3.fromRGB(39,44,57),blue=Color3.fromRGB(65,105,225),text=Color3.fromRGB(239,242,249),muted=Color3.fromRGB(148,158,180),green=Color3.fromRGB(57,211,145)}
 local function new(class,p,props)
  local x=Instance.new(class)
@@ -100,12 +100,15 @@ function WYX:CreateWindow(opts)
  if old then old:Destroy() end
  local gui=new("ScreenGui",pg,{Name="WYXHub",ResetOnSpawn=false,IgnoreGuiInset=true,DisplayOrder=80,ZIndexBehavior=Enum.ZIndexBehavior.Sibling})
  self.Gui=gui
+ self._ready=false
+ table.clear(self._controls)
+ table.clear(self.Flags)
  local panel=new("CanvasGroup",gui,{Name="Window",AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),Size=UDim2.fromOffset(700,440),BackgroundColor3=C.bg,BorderSizePixel=0,GroupTransparency=1})
  round(panel,13); edge(panel)
  local scale=new("UIScale",panel,{Scale=1})
  local function resize()
   local v=gui.AbsoluteSize
-  scale.Scale=math.min(1,(v.X-24)/700,(v.Y-24)/440)
+  scale.Scale=math.clamp(math.min((v.X-24)/700,(v.Y-24)/440),.25,1)
  end
  resize(); connect(gui:GetPropertyChangedSignal("AbsoluteSize"),resize)
  local top=new("Frame",panel,{BackgroundTransparency=1,Size=UDim2.new(1,0,0,54),Active=true})
@@ -167,6 +170,8 @@ function WYX:CreateWindow(opts)
    end
    track.BackgroundColor3=value and C.blue or C.line; knob.Position=UDim2.fromOffset(value and 27 or 4,4)
    track.Activated:Connect(function() control:Set(not value) end)
+   WYX._controls[o.Flag or o.Name]=control; WYX.Flags[o.Flag or o.Name]=value
+   WYX._controls[o.Flag or o.Name]=control; WYX.Flags[o.Flag or o.Name]=value
    return control
   end
   function t:CreateSlider(o)
@@ -190,6 +195,7 @@ function WYX:CreateWindow(opts)
    track.InputBegan:Connect(function(i) if i.UserInputType==Enum.UserInputType.MouseButton1 or i.UserInputType==Enum.UserInputType.Touch then drag=true; update(i.Position.X) end end)
    connect(Input.InputChanged,function(i) if drag and (i.UserInputType==Enum.UserInputType.MouseMovement or i.UserInputType==Enum.UserInputType.Touch) then update(i.Position.X) end end)
    connect(Input.InputEnded,function(i) if i.UserInputType==Enum.UserInputType.MouseButton1 or i.UserInputType==Enum.UserInputType.Touch then drag=false end end)
+   WYX._controls[o.Flag or o.Name]=control; WYX.Flags[o.Flag or o.Name]=value
    return control
   end
   function t:CreateDropdown(o)
@@ -212,6 +218,7 @@ function WYX:CreateWindow(opts)
    b2.Activated:Connect(function()
     if expanded then close() else expanded=true; menu.Visible=true; f.Size=UDim2.new(1,-4,0,54+#options*32) end
    end)
+   WYX._controls[o.Flag or o.Name]=control; WYX.Flags[o.Flag or o.Name]=val
    return control
   end
   function t:CreateColorPicker(o)
@@ -229,6 +236,7 @@ function WYX:CreateWindow(opts)
     local hex=field.Text:gsub("#","")
     if #hex==6 and hex:match("^%x+$") then control:Set(Color3.fromHex(hex)) else field.Text="#"..value:ToHex() end
    end)
+   WYX._controls[o.Flag or o.Name]=control; WYX.Flags[o.Flag or o.Name]=value
    return control
   end
   return t
@@ -247,15 +255,20 @@ function WYX:CreateWindow(opts)
   local logo=Intro.play(gui,function()
    local p=panel.AbsolutePosition+Vector2.new(26,27)*scale.Scale
    return UDim2.fromOffset(p.X,p.Y)
-  end,false)
+  end,false,function() anim(panel,{GroupTransparency=0},.65) end)
   if not gui.Parent then return end
   if logo then logo.Parent=top; logo.Position=UDim2.fromOffset(26,27) end
-  anim(panel,{GroupTransparency=0},.45)
+  panel.GroupTransparency=0
+  WYX._ready=true
  end)
  return win
 end
 function WYX:Notify(o)
  if not self.Gui then return end
+ if not self._ready then
+  task.delay(.2,function() if self.Gui then self:Notify(o) end end)
+  return
+ end
  local f=new("Frame",self.Gui,{AnchorPoint=Vector2.new(1,1),Position=UDim2.new(1,-16,1,-16),Size=UDim2.fromOffset(300,78),BackgroundColor3=C.panel,ZIndex=30})
  round(f,9);edge(f)
  text(f,o.Title or "WYX HUB",14,UDim2.fromOffset(12,6),UDim2.new(1,-24,0,22),C.text,true).ZIndex=31
@@ -263,8 +276,20 @@ function WYX:Notify(o)
  task.delay(o.Duration or 4,function() if f.Parent then f:Destroy() end end)
 end
 -- Only a session cache in Studio; no executor filesystem dependency.
-function WYX:SaveConfiguration() self:Notify({Title="WYX HUB",Content="Preferências disponíveis nesta sessão."}) end
-function WYX:LoadConfiguration() end
+function WYX:SaveConfiguration()
+ local pg=LocalPlayer:WaitForChild("PlayerGui")
+ for name,value in pairs(self.Flags) do
+  pg:SetAttribute("WYX_"..name,value)
+ end
+ self:Notify({Title="WYX HUB",Content="Preferências salvas nesta sessão."})
+end
+function WYX:LoadConfiguration()
+ local pg=LocalPlayer:WaitForChild("PlayerGui")
+ for name,control in pairs(self._controls) do
+  local value=pg:GetAttribute("WYX_"..name)
+  if value~=nil then control:Set(value) end
+ end
+end
 function WYX:Destroy()
  for _,c in ipairs(self._connections) do c:Disconnect() end
  table.clear(self._connections)
