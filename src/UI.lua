@@ -166,7 +166,7 @@ end
 local function remoteCall(action,data)
  local remote=ReplicatedStorage:FindFirstChild("WYXHubService")
  if not remote and action=="load" then remote=ReplicatedStorage:WaitForChild("WYXHubService",4) end
- if not remote or not remote:IsA("RemoteFunction") then return false,"Servidor WYX indisponível" end
+ if not remote or not remote:IsA("RemoteFunction") then return false,"Recurso exige WYXService instalado no servidor da sua experiência." end
  local ok,a,b=pcall(function() return remote:InvokeServer(action,data) end)
  if not ok then return false,tostring(a) end
  return a,b
@@ -247,7 +247,7 @@ function WYX:CreateWindow(opts)
  self._ready=false
  table.clear(self._controls)
  table.clear(self.Flags)
- local panel=new("CanvasGroup",gui,{Name="Window",AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),Size=UDim2.fromOffset(700,440),BackgroundColor3=C.bg,BackgroundTransparency=1,BorderSizePixel=0,GroupTransparency=1})
+ local panel=new("Frame",gui,{Name="Window",AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),Size=UDim2.fromOffset(760,470),BackgroundColor3=C.bg,BackgroundTransparency=1,BorderSizePixel=0,Visible=false})
  round(panel,15)
  -- Obsidian black; faint neutral particles only within the window.
  local glass=new("Frame",panel,{Name="Obsidian",Size=UDim2.fromScale(1,1),BackgroundColor3=C.bg,BackgroundTransparency=.05,BorderSizePixel=0,Active=false,ClipsDescendants=true})
@@ -266,41 +266,57 @@ function WYX:CreateWindow(opts)
  local scale=new("UIScale",panel,{Scale=1})
  local function resize()
   local v=gui.AbsoluteSize
-  scale.Scale=math.clamp(math.min((v.X-24)/700,(v.Y-24)/440),.25,1)
+  scale.Scale=math.clamp(math.min((v.X-24)/760,(v.Y-24)/470),.25,1)
  end
  resize(); connect(gui:GetPropertyChangedSignal("AbsoluteSize"),resize)
- local top=new("Frame",panel,{BackgroundTransparency=1,Size=UDim2.new(1,0,0,54),Active=true})
- text(top,"WYX",18,UDim2.fromOffset(48,0),UDim2.fromOffset(48,54),C.text,true)
- text(top,"HUB",18,UDim2.fromOffset(94,0),UDim2.fromOffset(48,54),Color3.fromRGB(139,170,255),true)
- local separator=new("Frame",top,{BackgroundColor3=Color3.fromRGB(115,145,225),BackgroundTransparency=.62,BorderSizePixel=0,Position=UDim2.new(0,12,1,-1),Size=UDim2.new(1,-24,0,1)})
- local mini=btn(top,"−",UDim2.new(1,-43,0,12),UDim2.fromOffset(30,30))
+ local top=new("Frame",panel,{Name="TopBar",BackgroundTransparency=1,Size=UDim2.new(1,0,0,58),Active=true})
+ text(top,"WYX",14,UDim2.fromOffset(46,0),UDim2.fromOffset(33,58),C.text,true)
+ text(top,"HUB",14,UDim2.fromOffset(80,0),UDim2.fromOffset(34,58),C.muted,true)
+ new("Frame",top,{BackgroundColor3=C.line,BackgroundTransparency=.35,BorderSizePixel=0,Position=UDim2.new(0,12,1,-1),Size=UDim2.new(1,-24,0,1)})
+ local rail=new("Frame",top,{BackgroundTransparency=1,Position=UDim2.fromOffset(126,10),Size=UDim2.fromOffset(300,38)})
+ new("UIListLayout",rail,{FillDirection=Enum.FillDirection.Horizontal,VerticalAlignment=Enum.VerticalAlignment.Center,Padding=UDim.new(0,8),SortOrder=Enum.SortOrder.LayoutOrder})
+ local fps=text(top,"-- fps",11,UDim2.new(1,-229,0,0),UDim2.fromOffset(55,58),C.muted)
+ local chip=new("Frame",top,{BackgroundColor3=C.panel,Position=UDim2.new(1,-171,0,16),Size=UDim2.fromOffset(117,26),BorderSizePixel=0});round(chip,13);edge(chip)
+ local dot=new("Frame",chip,{BackgroundColor3=Color3.fromRGB(238,177,77),Size=UDim2.fromOffset(6,6),Position=UDim2.fromOffset(10,10),BorderSizePixel=0});round(dot,6)
+ local status=text(chip,"Local",11,UDim2.fromOffset(22,0),UDim2.new(1,-28,1,0),C.text)
+ local function refreshStatus()
+  local service=ReplicatedStorage:FindFirstChild("WYXHubService")
+  local ready=service and service:IsA("RemoteFunction")
+  status.Text=ready and "Servidor WYX" or "Modo local"
+  dot.BackgroundColor3=ready and C.green or Color3.fromRGB(238,177,77)
+ end
+ refreshStatus();connect(ReplicatedStorage.ChildAdded,refreshStatus);connect(ReplicatedStorage.ChildRemoved,refreshStatus)
+ local sample,frames=0,0
+ connect(RunService.RenderStepped,function(dt)
+  sample+=dt;frames+=1
+  if sample>=.5 then fps.Text=tostring(math.floor(frames/sample+.5)).." fps";sample=0;frames=0 end
+ end)
+ local mini=btn(top,"−",UDim2.new(1,-44,0,13),UDim2.fromOffset(31,31))
  mini.Activated:Connect(function() panel.Visible=false end)
- local rail=new("Frame",panel,{BackgroundColor3=C.panel,BackgroundTransparency=.28,Position=UDim2.fromOffset(10,58),Size=UDim2.new(0,54,1,-68)})
- round(rail,9)
- new("UIListLayout",rail,{HorizontalAlignment=Enum.HorizontalAlignment.Center,Padding=UDim.new(0,5)})
- new("UIPadding",rail,{PaddingTop=UDim.new(0,7)})
- local heading=text(panel,"Home",20,UDim2.fromOffset(82,58),UDim2.new(1,-104,0,32),C.text,true)
- local body=new("Frame",panel,{BackgroundTransparency=1,Position=UDim2.fromOffset(82,99),Size=UDim2.new(1,-97,1,-114)})
+ local heading=text(panel,"Home",21,UDim2.fromOffset(22,68),UDim2.new(1,-44,0,31),C.text,true)
+ local body=new("Frame",panel,{BackgroundTransparency=1,Position=UDim2.fromOffset(20,110),Size=UDim2.new(1,-40,1,-128)})
  local tabs={}
  local win={}
  local active
  local function selectTab(t)
-  if active then active.page.Visible=false; anim(active.button,{BackgroundColor3=C.panel}) end
+  if active then active.page.Visible=false; anim(active.button,{BackgroundColor3=C.panel,BackgroundTransparency=1}); active.indicator.Visible=false end
   active=t; bindLabel(heading,t.name); t.page.Visible=true; t.page.ScrollBarImageTransparency=.2
   t.page.Position=UDim2.fromOffset(8,0); anim(t.page,{Position=UDim2.fromOffset(0,0)},.22)
-  anim(t.button,{BackgroundColor3=C.blue}); anim(t.scale,{Scale=1},.2)
+  anim(t.button,{BackgroundColor3=C.hover,BackgroundTransparency=0});t.indicator.Visible=true; anim(t.scale,{Scale=1},.2)
  end
  function win:CreateTab(name,_icon)
-  local b=btn(rail,"",UDim2.new(),UDim2.fromOffset(40,40))
+  local b=btn(rail,"",UDim2.new(),UDim2.fromOffset(39,36))
+  b.BackgroundTransparency=1;b.LayoutOrder=#tabs+1
   icon(b,name)
+  local indicator=new("Frame",b,{AnchorPoint=Vector2.new(.5,1),Position=UDim2.new(.5,0,1,-1),Size=UDim2.fromOffset(14,2),BackgroundColor3=Color3.fromRGB(224,226,239),BorderSizePixel=0,Visible=false});round(indicator,2)
   local hoverScale=new("UIScale",b,{Scale=1})
   local page=new("ScrollingFrame",body,{BackgroundTransparency=1,BorderSizePixel=0,Size=UDim2.fromScale(1,1),CanvasSize=UDim2.new(),AutomaticCanvasSize=Enum.AutomaticSize.Y,ScrollBarThickness=3,ScrollBarImageColor3=C.blue,Visible=false})
   new("UIListLayout",page,{Padding=UDim.new(0,8),SortOrder=Enum.SortOrder.LayoutOrder})
-  local t={name=name,button=b,page=page,scale=hoverScale}
+  local t={name=name,button=b,page=page,scale=hoverScale,indicator=indicator}
   table.insert(tabs,t)
   b.Activated:Connect(function() selectTab(t) end)
-  b.MouseEnter:Connect(function() anim(hoverScale,{Scale=1.08},.18); if active~=t then anim(b,{BackgroundColor3=C.hover}) end end)
-  b.MouseLeave:Connect(function() anim(hoverScale,{Scale=1},.2); if active~=t then anim(b,{BackgroundColor3=C.panel}) end end)
+  b.MouseEnter:Connect(function() anim(hoverScale,{Scale=1.08},.18); if active~=t then anim(b,{BackgroundColor3=C.hover,BackgroundTransparency=.3}) end end)
+  b.MouseLeave:Connect(function() anim(hoverScale,{Scale=1},.2); if active~=t then anim(b,{BackgroundColor3=C.panel,BackgroundTransparency=1}) end end)
   if not active then selectTab(t) end
   if name=="Home" then account(page) end
   if name=="Server" then WYX:BuildServer(page) end
@@ -477,10 +493,15 @@ function WYX:CreateWindow(opts)
   local ok,logo=pcall(Intro.play,gui,function()
    local p=panel.AbsolutePosition+Vector2.new(26,27)*scale.Scale
    return UDim2.fromOffset(p.X,p.Y)
-  end,false,function() anim(panel,{GroupTransparency=0},.65) end)
+  end,false,function()
+   panel.Visible=true
+   local natural=scale.Scale
+   scale.Scale=natural*.94
+   anim(scale,{Scale=natural},.55)
+  end)
   if not gui.Parent then return end
   if ok and logo then logo.Parent=top; logo.Position=UDim2.fromOffset(26,27) elseif not ok then warn('[WYX Intro]',logo) end
-  panel.GroupTransparency=0
+  panel.Visible=true
   WYX._ready=true
  end)
  return win
