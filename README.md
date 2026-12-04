@@ -35,3 +35,7 @@ The Roblox runtime has not been tested in this environment.
 ## Horizon Minimal
 
 Reduced control rows to 38 px, compact toggles, thin sliders, subtler containers, smaller action buttons and tighter vertical spacing. All 20 configuration flags from the supplied `1.lua` are present in the menu. Existing extra categories and flags were retained. No Rayfield library imported. Training volumes require the updated server module; existing servers need to be republished/restarted. Runtime testing in Roblox is still required.
+
+## Authorized movement update
+
+Install the updated client AND `server/WYXService.server.lua` in your own experience, then publish/restart the server. The Misc tab now has NoClip and server-created LinearVelocity flight (WASD horizontal, Space up, Ctrl down, 10–100 studs/s). NoClip affects only the authorized user's own character, restoring original collision settings when disabled. Both modes require the server's developer authorization, stop on respawn/disconnection, and are intentionally not enabled automatically when loading settings. This does not bypass third-party game permissions. Roblox runtime testing is still required.
