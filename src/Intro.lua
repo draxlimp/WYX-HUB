@@ -1,110 +1,196 @@
--- WYX HUB / Transparent vector intro
+-- WYX HUB / Sapphire intro v2
 local TweenService=game:GetService("TweenService")
 local RunService=game:GetService("RunService")
+local AssetService=game:GetService("AssetService")
 local Intro={}
-local W,H=72,96
-local White=Color3.fromRGB(248,249,255)
-local Blue=Color3.fromRGB(89,125,255)
+local W,H=144,192
+local top=Color3.fromRGB(92,137,255)
+local bottom=Color3.fromRGB(16,36,112)
+local neon=Color3.fromRGB(141,178,255)
+-- Rebuilt cubic contours, with a cutout; normalized to original silhouette.
 local curves={
-{{43,0},{61,12},{72,39},{72,61},{72,81},{56,96},{36,96},{16,96},{0,81},{0,61},{0,45},{5,30},{14,20},{13,33},{25,43},{37,36},{51,29},{46,10},{43,0}},
-{{53,42},{48,48},{40,52},{32,54},{23,56},{19,61},{20,70},{20,79},{29,83},{38,82},{50,81},{57,73},{56,61},{56,54},{55,48},{53,42}}
+{{.60,0},{.84,.15},{1,.42},{1,.64},{1,.85},{.79,1},{.50,1},{.22,1},{0,.85},{0,.64},{0,.46},{.075,.32},{.20,.21},{.18,.33},{.29,.43},{.43,.40},{.64,.36},{.69,.24},{.60,0}},
+{{.75,.45},{.67,.52},{.56,.55},{.43,.57},{.32,.59},{.28,.64},{.28,.72},{.28,.82},{.36,.87},{.45,.86},{.60,.86},{.77,.76},{.78,.64},{.79,.58},{.77,.50},{.75,.45}}
 }
 local function make(class,parent,props)
- local obj=Instance.new(class)
- for k,v in pairs(props or {}) do obj[k]=v end
- obj.Parent=parent
- return obj
+ local o=Instance.new(class)
+ for k,v in pairs(props or {}) do o[k]=v end
+ o.Parent=parent
+ return o
 end
-local function tween(obj,t,props)
- local a=TweenService:Create(obj,TweenInfo.new(t,Enum.EasingStyle.Quint,Enum.EasingDirection.Out),props)
+local function tween(o,t,p)
+ local a=TweenService:Create(o,TweenInfo.new(t,Enum.EasingStyle.Quint,Enum.EasingDirection.Out),p)
  a:Play()
  return a
 end
 local function sample(path)
  local pts={}
- for i=1,#path-1,3 do
-  if not path[i+3] then break end
+ for i=1,#path-3,3 do
   local a,b,c,d=path[i],path[i+1],path[i+2],path[i+3]
-  for n=0,11 do
-   local t=n/12
+  for n=0,31 do
+   local t=n/32
    local u=1-t
-   table.insert(pts,Vector2.new(u^3*a[1]+3*u*u*t*b[1]+3*u*t*t*c[1]+t^3*d[1],u^3*a[2]+3*u*u*t*b[2]+3*u*t*t*c[2]+t^3*d[2]))
+   local function at(k) return u^3*a[k]+3*u*u*t*b[k]+3*u*t*t*c[k]+t^3*d[k] end
+   table.insert(pts,Vector2.new(at(1)*W,at(2)*H))
   end
  end
- if #pts>0 then table.insert(pts,pts[1]) end
+ table.insert(pts,pts[1])
  return pts
 end
 local paths={sample(curves[1]),sample(curves[2])}
+local function intersections(y)
+ local xs={}
+ for _,path in ipairs(paths) do
+  for i=1,#path-1 do
+   local a,b=path[i],path[i+1]
+   if (a.Y<=y and b.Y>y) or (b.Y<=y and a.Y>y) then
+    table.insert(xs,a.X+(y-a.Y)*(b.X-a.X)/(b.Y-a.Y))
+   end
+  end
+ end
+ table.sort(xs)
+ return xs
+end
+local function gradient(y)
+ return top:Lerp(bottom,math.clamp(y,0,1))
+end
+local function hdFill(parent)
+ local rw,rh=384,512
+ local image=AssetService:CreateEditableImage({Size=Vector2.new(rw,rh)})
+ if not image then error("EditableImage budget unavailable") end
+ local ok,result=pcall(function()
+  local rgba=buffer.create(rw*rh*4)
+  -- Four subpixel scanlines per row, with analytical horizontal coverage.
+  for y=0,rh-1 do
+   local coverage=table.create(rw,0)
+   for sub=0,3 do
+    local xs=intersections((y+(sub+.5)/4)*H/rh)
+    for i=1,#xs-1,2 do
+     local a,b=xs[i]*rw/W,xs[i+1]*rw/W
+     for x=math.max(0,math.floor(a)),math.min(rw-1,math.ceil(b)-1) do
+      coverage[x+1]+=math.max(0,math.min(b,x+1)-math.max(a,x))*.25
+     end
+    end
+   end
+   local c=gradient(y/(rh-1))
+   for x=0,rw-1 do
+    local offset=(y*rw+x)*4
+    buffer.writeu8(rgba,offset,math.floor(c.R*255+.5))
+    buffer.writeu8(rgba,offset+1,math.floor(c.G*255+.5))
+    buffer.writeu8(rgba,offset+2,math.floor(c.B*255+.5))
+    buffer.writeu8(rgba,offset+3,math.floor(math.clamp(coverage[x+1],0,1)*255+.5))
+   end
+   if y%64==63 then task.wait() end
+  end
+  image:WritePixelsBuffer(Vector2.zero,Vector2.new(rw,rh),rgba)
+  local label=make("ImageLabel",parent,{Name="FlameHD",BackgroundTransparency=1,Size=UDim2.fromScale(1,1),ImageContent=Content.fromObject(image),ZIndex=12})
+  parent.Destroying:Once(function() image:Destroy() end)
+  return label
+ end)
+ if not ok then image:Destroy(); error(result) end
+ return result
+end
+local function fallback(parent)
+ -- High density vector scanlines when the experience disallows EditableImage.
+ for y=0,H-1 do
+  local xs=intersections(y+.5)
+  local c=gradient(y/H)
+  for i=1,#xs-1,2 do
+   make("Frame",parent,{BackgroundColor3=c,BorderSizePixel=0,Position=UDim2.fromOffset(xs[i],y),Size=UDim2.fromOffset(xs[i+1]-xs[i],1.05),ZIndex=12})
+  end
+ end
+end
+local function line(parent,a,delta,width,c,alpha,z)
+ local f=make("Frame",parent,{AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromOffset(a.X,a.Y),Size=UDim2.fromOffset(0,width),Rotation=math.deg(math.atan2(delta.Y,delta.X)),BackgroundColor3=c,BackgroundTransparency=alpha,BorderSizePixel=0,ZIndex=z,Visible=false})
+ make("UICorner",f,{CornerRadius=UDim.new(1,0)})
+ return f
+end
 function Intro.logo(parent,size,position)
  local root=make("Frame",parent,{Name="WYXFlame",AnchorPoint=Vector2.new(.5,.5),Position=position,Size=UDim2.fromOffset(W,H),BackgroundTransparency=1,ZIndex=12})
  local scale=make("UIScale",root,{Scale=size/H})
  local fill=make("CanvasGroup",root,{BackgroundTransparency=1,Size=UDim2.fromScale(1,1),GroupTransparency=1,ZIndex=12})
- -- Even-odd scanline rasterization preserves the inner cutout.
- for y=0,H-1 do
-  local xs={}
-  for _,path in ipairs(paths) do
-   for i=1,#path-1 do
-    local a,b=path[i],path[i+1]
-    local sy=y+.5
-    if (a.Y<=sy and b.Y>sy) or (b.Y<=sy and a.Y>sy) then
-     table.insert(xs,a.X+(sy-a.Y)*(b.X-a.X)/(b.Y-a.Y))
-    end
-   end
-  end
-  table.sort(xs)
-  for i=1,#xs-1,2 do
-   make("Frame",fill,{BackgroundColor3=White,BorderSizePixel=0,Position=UDim2.fromOffset(xs[i],y),Size=UDim2.fromOffset(xs[i+1]-xs[i],1.05),ZIndex=12})
-  end
- end
+ local ready=false
+ task.spawn(function()
+  local ok=pcall(hdFill,fill)
+  if not ok and fill.Parent then fallback(fill) end
+  ready=true
+ end)
  local segments={}
  local total=0
  for _,path in ipairs(paths) do
   for i=1,#path-1 do
    local a,b=path[i],path[i+1]
-   local delta=b-a
-   local length=delta.Magnitude
-   if length>.001 then
-    local line=make("Frame",root,{AnchorPoint=Vector2.new(0,.5),Position=UDim2.fromOffset(a.X,a.Y),Size=UDim2.fromOffset(0,1.2),Rotation=math.deg(math.atan2(delta.Y,delta.X)),BackgroundColor3=Blue,BorderSizePixel=0,ZIndex=13})
-    table.insert(segments,{line=line,start=total,length=length})
+   local d=b-a
+   local length=d.Magnitude
+   if length>.01 then
+    local core=line(root,a,d,1.55,neon,0,15)
+    local mid=line(root,a,d,4.8,Color3.fromRGB(65,105,225),.65,14)
+    local halo=line(root,a,d,9.5,Color3.fromRGB(45,82,225),.90,13)
+    table.insert(segments,{a=a,dir=d.Unit,start=total,length=length,layers={{core,1.55},{mid,4.8},{halo,9.5}}})
     total+=length
    end
   end
  end
- return {root=root,scale=scale,fill=fill,segments=segments,total=total}
+ return {root=root,scale=scale,fill=fill,segments=segments,total=total,ready=function() return ready end}
 end
 function Intro.play(gui,target,reducedMotion,onMove)
- local mark=Intro.logo(gui,136,UDim2.fromScale(.5,.43))
- local spinner=make("Frame",gui,{AnchorPoint=Vector2.new(.5,.5),Position=UDim2.new(.5,0,.43,108),Size=UDim2.fromOffset(32,32),BackgroundTransparency=1,ZIndex=15})
- for i=0,11 do
-  local a=i*math.pi/6
-  local dot=make("Frame",spinner,{AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromOffset(16+12*math.cos(a),16+12*math.sin(a)),Size=UDim2.fromOffset(3.5,3.5),BackgroundColor3=White,BackgroundTransparency=.12+.75*i/11,BorderSizePixel=0,ZIndex=15})
-  make("UICorner",dot,{CornerRadius=UDim.new(1,0)})
+ local mark=Intro.logo(gui,156,UDim2.fromScale(.5,.43))
+ local spinner=make("Frame",gui,{AnchorPoint=Vector2.new(.5,.5),Position=UDim2.new(.5,0,.43,112),Size=UDim2.fromOffset(28,28),BackgroundTransparency=1,ZIndex=16})
+ for i=0,23 do
+  local a=i*math.pi/12
+  local d=make("Frame",spinner,{AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromOffset(14+10*math.cos(a),14+10*math.sin(a)),Size=UDim2.fromOffset(3.1,1.8),Rotation=math.deg(a)+90,BackgroundColor3=neon,BackgroundTransparency=.08+.90*i/23,BorderSizePixel=0,ZIndex=16})
+  make("UICorner",d,{CornerRadius=UDim.new(1,0)})
  end
+ local duration=reducedMotion and .18 or 2.05
  local t0=os.clock()
- local duration=reducedMotion and .15 or 1.7
+ local previous=0
+ local index=1
+ local function reveal(s,amount)
+  local pos=s.a+s.dir*amount*.5
+  for _,layer in ipairs(s.layers) do
+   local f=layer[1]
+   f.Visible=amount>0
+   f.Position=UDim2.fromOffset(pos.X,pos.Y)
+   f.Size=UDim2.fromOffset(amount+.35,layer[2])
+  end
+ end
  repeat
   local dt=os.clock()-t0
   local p=math.clamp(dt/duration,0,1)
   local drawn=mark.total*(p*p*(3-2*p))
-  for _,s in ipairs(mark.segments) do
-   s.line.Size=UDim2.fromOffset(math.clamp(drawn-s.start,0,s.length),1.2)
+  while index<=#mark.segments do
+   local s=mark.segments[index]
+   local n=math.clamp(drawn-s.start,0,s.length)
+   reveal(s,n)
+   if n<s.length then break end
+   index+=1
   end
-  spinner.Rotation=dt*300
+  spinner.Rotation=dt*240
   RunService.RenderStepped:Wait()
  until os.clock()-t0>=duration or not gui.Parent
  if not gui.Parent then return end
- tween(mark.fill,reducedMotion and .08 or .48,{GroupTransparency=0})
- for _,s in ipairs(mark.segments) do tween(s.line,.42,{BackgroundTransparency=1}) end
+ for i=index,#mark.segments do reveal(mark.segments[i],mark.segments[i].length) end
+ local deadline=os.clock()+3
+ while not mark.ready() and os.clock()<deadline and gui.Parent do
+  spinner.Rotation=(os.clock()-t0)*240
+  RunService.RenderStepped:Wait()
+ end
+ if not gui.Parent then return end
+ tween(mark.fill,.55,{GroupTransparency=0})
+ for _,s in ipairs(mark.segments) do
+  for _,layer in ipairs(s.layers) do tween(layer[1],.6,{BackgroundTransparency=1}) end
+ end
  local hold=os.clock()
- while os.clock()-hold<(reducedMotion and .1 or .55) and gui.Parent do
-  spinner.Rotation=(os.clock()-t0)*300
+ while os.clock()-hold<.68 and gui.Parent do
+  spinner.Rotation=(os.clock()-t0)*240
   RunService.RenderStepped:Wait()
  end
  spinner:Destroy()
  if not gui.Parent then return end
+ for _,s in ipairs(mark.segments) do for _,layer in ipairs(s.layers) do layer[1]:Destroy() end end
  if onMove then onMove() end
- local motion=tween(mark.root,reducedMotion and .1 or .75,{Position=target()})
- tween(mark.scale,reducedMotion and .1 or .75,{Scale=24/H})
+ local motion=tween(mark.root,.82,{Position=target()})
+ tween(mark.scale,.82,{Scale=26/H})
  motion.Completed:Wait()
  return mark.root
 end
