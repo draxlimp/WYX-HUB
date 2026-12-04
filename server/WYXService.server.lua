@@ -95,6 +95,24 @@ RunService.Heartbeat:Connect(function()
   else proxy.CFrame=part.CFrame end
  end
 end)
+-- Server-only point query for the experience's own training hit detection.
+local query=Instance.new("BindableFunction")
+query.Name="WYXTrainingContainsPoint"
+query.OnInvoke=function(point)
+ if typeof(point)~="Vector3" then return {} end
+ local matches={}
+ for target,volume in pairs(hitboxes) do
+  if eligible(target) and volume.Parent then
+   local localPoint=volume.CFrame:PointToObjectSpace(point)
+   local half=volume.Size*.5
+   if math.abs(localPoint.X)<=half.X and math.abs(localPoint.Y)<=half.Y and math.abs(localPoint.Z)<=half.Z then
+    table.insert(matches,target)
+   end
+  end
+ end
+ return matches
+end
+query.Parent=game:GetService("ServerStorage")
 remote.OnServerInvoke=function(p,action,data)
  if action=="capabilities" then
   return true,{version=3,authorized=authorized(p),physicalTargets=#CollectionService:GetTagged("WYXHitboxTarget")}
