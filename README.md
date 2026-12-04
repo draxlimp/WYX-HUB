@@ -21,3 +21,13 @@ Auto Save uses a per-user DataStore with a 6-second debounce and one retry. Publ
 Extract the repository ZIP, open Discord desktop and run `start.bat`. Install Python 3 if it is missing. The launcher installs pypresence into a local virtual environment and asks for the Discord Application ID and game name. It stores only non-secret configuration in %APPDATA%/WYX HUB/presence.json. See discord/README.md.
 
 Roblox and Windows/Discord end-to-end runtime tests are still required.
+
+## Horizon interface update
+
+The toolbar is horizontal, with monochrome curved icons, FPS and real connection status. Login is omitted. The original flame silhouette uses an antialiased 768 × 1024 EditableImage when supported; the native fallback can be less sharp. Roblox controls the image API permissions and memory budget.
+
+**Physical hitbox:** the server module changes Size and CanQuery of BaseParts that the owner explicitly tags `WYXHitboxTarget` using CollectionService, up to 5x. It restores the original geometry when disabled or when the controlling administrator leaves. This is an authorized experience feature, not a method for changing another developer's game server. The optional preview does not change physics. The `Hitbox Part` choice is not used by tagged-target physical mode; the server tags identify the actual targets.
+
+**Modo local:** if WYXHubService does not exist in ReplicatedStorage, the menu still opens and local UI features work. Server-owned features require the installed Script in ServerScriptService; running a LocalScript or the desktop start.bat does not install code into someone else's server. DataStore initialization is now lazy so a DataStore failure does not prevent the service from being created.
+
+The Roblox runtime has not been tested in this environment.
