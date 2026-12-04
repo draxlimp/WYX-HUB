@@ -171,7 +171,6 @@ function WYX:CreateWindow(opts)
    track.BackgroundColor3=value and C.blue or C.line; knob.Position=UDim2.fromOffset(value and 27 or 4,4)
    track.Activated:Connect(function() control:Set(not value) end)
    WYX._controls[o.Flag or o.Name]=control; WYX.Flags[o.Flag or o.Name]=value
-   WYX._controls[o.Flag or o.Name]=control; WYX.Flags[o.Flag or o.Name]=value
    return control
   end
   function t:CreateSlider(o)
@@ -252,12 +251,12 @@ function WYX:CreateWindow(opts)
  connect(Input.InputEnded,function(i) if i.UserInputType==Enum.UserInputType.MouseButton1 or i.UserInputType==Enum.UserInputType.Touch then moving=false end end)
  task.spawn(function()
   RunService.RenderStepped:Wait()
-  local logo=Intro.play(gui,function()
+  local ok,logo=pcall(Intro.play,gui,function()
    local p=panel.AbsolutePosition+Vector2.new(26,27)*scale.Scale
    return UDim2.fromOffset(p.X,p.Y)
   end,false,function() anim(panel,{GroupTransparency=0},.65) end)
   if not gui.Parent then return end
-  if logo then logo.Parent=top; logo.Position=UDim2.fromOffset(26,27) end
+  if ok and logo then logo.Parent=top; logo.Position=UDim2.fromOffset(26,27) elseif not ok then warn('[WYX Intro]',logo) end
   panel.GroupTransparency=0
   WYX._ready=true
  end)
