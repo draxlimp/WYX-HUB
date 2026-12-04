@@ -42,39 +42,77 @@ local function restore(p)
  movement[p]=nil
  if d and d.humanoid.Parent then d.humanoid.WalkSpeed=d.speed end
 end
--- Real size/query changes only on parts deliberately tagged by the experience owner.
+-- Independent server-side query volumes for deliberately tagged non-player training targets.
+-- Never resize, weld to, or change physics properties on a character's original parts.
 local hitboxOwner=nil
 local hitboxes={}
 local hitboxScale=1
+local hitboxPart="HumanoidRootPart"
+local folder=Instance.new("Folder")
+folder.Name="WYXTrainingVolumes"
+folder.Parent=workspace
+local function eligible(part)
+ if not part:IsA("BasePart") or not part:IsDescendantOf(workspace) or part.Name~=hitboxPart then return false end
+ local ancestor=part.Parent
+ while ancestor and ancestor~=workspace do
+  if ancestor:IsA("Model") and Players:GetPlayerFromCharacter(ancestor) then return false end
+  ancestor=ancestor.Parent
+ end
+ return true
+end
 local function restoreHitbox(part)
- local state=hitboxes[part]
+ local proxy=hitboxes[part]
  hitboxes[part]=nil
- if state and part.Parent then part.Size=state.size;part.CanQuery=state.query;part.CanCollide=state.collide end
+ if proxy then proxy:Destroy() end
 end
 local function clearHitboxes()
  for part in pairs(hitboxes) do restoreHitbox(part) end
  hitboxOwner=nil;hitboxScale=1
 end
 local function applyHitbox(part)
- if not hitboxOwner or not part:IsA("BasePart") or not part:IsDescendantOf(workspace) then return end
- if not hitboxes[part] then hitboxes[part]={size=part.Size,query=part.CanQuery,collide=part.CanCollide} end
- local original=hitboxes[part].size
- part.CanCollide=false;part.CanQuery=true
- part.Size=Vector3.new(math.min(original.X*hitboxScale,64),math.min(original.Y*hitboxScale,64),math.min(original.Z*hitboxScale,64))
+ if not hitboxOwner or not eligible(part) then restoreHitbox(part);return end
+ local proxy=hitboxes[part]
+ if not proxy then
+  proxy=Instance.new("Part")
+  proxy.Name="WYXTrainingQueryVolume"
+  proxy.Anchored=true;proxy.CanCollide=false;proxy.CanTouch=false
+  -- Explicit game queries use the volume's CFrame and Size, not its collision state.
+  proxy.CanQuery=false;proxy.Transparency=1;proxy.CastShadow=false;proxy.Massless=true
+  local target=Instance.new("ObjectValue");target.Name="WYXTarget";target.Value=part;target.Parent=proxy
+  proxy.CFrame=part.CFrame
+  proxy.Parent=folder;hitboxes[part]=proxy
+  CollectionService:AddTag(proxy,"WYXTrainingQueryVolume")
+ end
+ local size=part.Size*hitboxScale
+ proxy.Size=Vector3.new(math.min(size.X,64),math.min(size.Y,64),math.min(size.Z,64))
+ proxy.CFrame=part.CFrame
 end
 CollectionService:GetInstanceAddedSignal("WYXHitboxTarget"):Connect(applyHitbox)
 CollectionService:GetInstanceRemovedSignal("WYXHitboxTarget"):Connect(restoreHitbox)
+RunService.Heartbeat:Connect(function()
+ for part,proxy in pairs(hitboxes) do
+  if not eligible(part) or not CollectionService:HasTag(part,"WYXHitboxTarget") then restoreHitbox(part)
+  else proxy.CFrame=part.CFrame end
+ end
+end)
 remote.OnServerInvoke=function(p,action,data)
  if action=="capabilities" then
-  return true,{version=2,authorized=authorized(p),physicalTargets=#CollectionService:GetTagged("WYXHitboxTarget")}
+  return true,{version=3,authorized=authorized(p),physicalTargets=#CollectionService:GetTagged("WYXHitboxTarget")}
  elseif action=="hitbox" then
   if not authorized(p) then return false,"Hitbox física requer autorização do servidor." end
   if data==false then if hitboxOwner==p then clearHitboxes() end;return true end
   if hitboxOwner and hitboxOwner~=p then return false,"Outro administrador controla as hitboxes." end
-  if type(data)~="number" or data~=data then return false,"Escala inválida" end
-  local targets=CollectionService:GetTagged("WYXHitboxTarget")
-  if #targets==0 then return false,"Nenhuma peça WYXHitboxTarget configurada." end
-  hitboxOwner=p;hitboxScale=math.clamp(data,1,5)
+  local scale=type(data)=="table" and data.scale or data
+  local role=type(data)=="table" and data.part or "HumanoidRootPart"
+  if type(scale)~="number" or scale~=scale or math.abs(scale)==math.huge then return false,"Escala inválida" end
+  if role~="Head" and role~="HumanoidRootPart" then return false,"Parte inválida" end
+  local previousRole=hitboxPart
+  hitboxPart=role
+  local targets={}
+  for _,part in ipairs(CollectionService:GetTagged("WYXHitboxTarget")) do if eligible(part) then table.insert(targets,part) end end
+  if #targets==0 then hitboxPart=previousRole;return false,"Nenhum alvo de treino autorizado com essa parte." end
+  for part in pairs(hitboxes) do if not eligible(part) then restoreHitbox(part) end end
+  hitboxOwner=p;hitboxScale=math.clamp(scale,1,20)
   for _,part in ipairs(targets) do applyHitbox(part) end
   return true,#targets
  elseif action=="load" then
