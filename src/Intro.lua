@@ -3,14 +3,14 @@ local TweenService=game:GetService("TweenService")
 local RunService=game:GetService("RunService")
 local AssetService=game:GetService("AssetService")
 local Intro={}
-local W,H=144,192
-local top=Color3.fromRGB(92,137,255)
-local bottom=Color3.fromRGB(16,36,112)
-local neon=Color3.fromRGB(141,178,255)
--- Rebuilt cubic contours, with a cutout; normalized to original silhouette.
+local W,H=384,512
+local top=Color3.fromRGB(245,245,249)
+local bottom=Color3.fromRGB(245,245,249)
+local neon=Color3.fromRGB(226,232,255)
+-- Reconstructed from the supplied original flame silhouette; cubic Bézier paths.
 local curves={
-{{.60,0},{.84,.15},{1,.42},{1,.64},{1,.85},{.79,1},{.50,1},{.22,1},{0,.85},{0,.64},{0,.46},{.075,.32},{.20,.21},{.18,.33},{.29,.43},{.43,.40},{.64,.36},{.69,.24},{.60,0}},
-{{.75,.45},{.67,.52},{.56,.55},{.43,.57},{.32,.59},{.28,.64},{.28,.72},{.28,.82},{.36,.87},{.45,.86},{.60,.86},{.77,.76},{.78,.64},{.79,.58},{.77,.50},{.75,.45}}
+{{.60,0},{.84,.15},{1,.39},{1,.61},{1,.84},{.79,1},{.50,1},{.22,1},{0,.84},{0,.64},{0,.47},{.075,.32},{.20,.21},{.196,.32},{.30,.40},{.43,.40},{.60,.40},{.66,.24},{.60,0}},
+{{.75,.45},{.67,.52},{.55,.55},{.43,.57},{.32,.59},{.28,.64},{.28,.72},{.28,.81},{.36,.86},{.45,.86},{.60,.86},{.77,.76},{.79,.65},{.80,.59},{.77,.50},{.75,.45}}
 }
 local function make(class,parent,props)
  local o=Instance.new(class)
@@ -55,7 +55,7 @@ local function gradient(y)
  return top:Lerp(bottom,math.clamp(y,0,1))
 end
 local function hdFill(parent)
- local rw,rh=384,512
+ local rw,rh=768,1024
  local image=AssetService:CreateEditableImage({Size=Vector2.new(rw,rh)})
  if not image then error("EditableImage budget unavailable") end
  local ok,result=pcall(function()
@@ -83,7 +83,7 @@ local function hdFill(parent)
    if y%64==63 then task.wait() end
   end
   image:WritePixelsBuffer(Vector2.zero,Vector2.new(rw,rh),rgba)
-  local label=make("ImageLabel",parent,{Name="FlameHD",BackgroundTransparency=1,Size=UDim2.fromScale(1,1),ImageContent=Content.fromObject(image),ZIndex=12})
+  local label=make("ImageLabel",parent,{Name="FlameHD",BackgroundTransparency=1,Size=UDim2.fromScale(1,1),ImageContent=Content.fromObject(image),ImageTransparency=1,ResampleMode=Enum.ResamplerMode.Default,ZIndex=12})
   parent.Destroying:Once(function() image:Destroy() end)
   return label
  end)
@@ -96,7 +96,7 @@ local function fallback(parent)
   local xs=intersections(y+.5)
   local c=gradient(y/H)
   for i=1,#xs-1,2 do
-   make("Frame",parent,{BackgroundColor3=c,BorderSizePixel=0,Position=UDim2.fromOffset(xs[i],y),Size=UDim2.fromOffset(xs[i+1]-xs[i],1.05),ZIndex=12})
+   make("Frame",parent,{BackgroundColor3=c,BorderSizePixel=0,Position=UDim2.fromOffset(xs[i],y),Size=UDim2.fromOffset(xs[i+1]-xs[i],1.05),BackgroundTransparency=1,ZIndex=12})
   end
  end
 end
@@ -108,7 +108,7 @@ end
 function Intro.logo(parent,size,position)
  local root=make("Frame",parent,{Name="WYXFlame",AnchorPoint=Vector2.new(.5,.5),Position=position,Size=UDim2.fromOffset(W,H),BackgroundTransparency=1,ZIndex=12})
  local scale=make("UIScale",root,{Scale=size/H})
- local fill=make("CanvasGroup",root,{BackgroundTransparency=1,Size=UDim2.fromScale(1,1),GroupTransparency=1,ZIndex=12})
+ local fill=make("Frame",root,{BackgroundTransparency=1,Size=UDim2.fromScale(1,1),ZIndex=12})
  local ready=false
  task.spawn(function()
   local ok=pcall(hdFill,fill)
@@ -123,10 +123,10 @@ function Intro.logo(parent,size,position)
    local d=b-a
    local length=d.Magnitude
    if length>.01 then
-    local core=line(root,a,d,1.55,neon,0,15)
-    local mid=line(root,a,d,4.8,Color3.fromRGB(65,105,225),.65,14)
-    local halo=line(root,a,d,9.5,Color3.fromRGB(45,82,225),.90,13)
-    table.insert(segments,{a=a,dir=d.Unit,start=total,length=length,layers={{core,1.55},{mid,4.8},{halo,9.5}}})
+    local core=line(root,a,d,4.8,neon,0,15)
+    local mid=line(root,a,d,12,Color3.fromRGB(120,145,245),.68,14)
+    local halo=line(root,a,d,23,Color3.fromRGB(90,115,230),.93,13)
+    table.insert(segments,{a=a,dir=d.Unit,start=total,length=length,layers={{core,4.8},{mid,12},{halo,23}}})
     total+=length
    end
   end
@@ -134,14 +134,15 @@ function Intro.logo(parent,size,position)
  return {root=root,scale=scale,fill=fill,segments=segments,total=total,ready=function() return ready end}
 end
 function Intro.play(gui,target,reducedMotion,onMove)
- local mark=Intro.logo(gui,156,UDim2.fromScale(.5,.43))
- local spinner=make("Frame",gui,{AnchorPoint=Vector2.new(.5,.5),Position=UDim2.new(.5,0,.43,112),Size=UDim2.fromOffset(28,28),BackgroundTransparency=1,ZIndex=16})
+ local mark=Intro.logo(gui,150,UDim2.fromScale(.5,.43))
+ local label=make("TextLabel",gui,{AnchorPoint=Vector2.new(.5,.5),Position=UDim2.new(.5,0,.43,88),Size=UDim2.fromOffset(250,22),BackgroundTransparency=1,Text="WYX HUB",TextColor3=Color3.fromRGB(237,239,247),TextSize=15,Font=Enum.Font.GothamMedium,TextTransparency=1,ZIndex=16})
+ local spinner=make("Frame",gui,{AnchorPoint=Vector2.new(.5,.5),Position=UDim2.new(.5,0,.43,118),Size=UDim2.fromOffset(28,28),BackgroundTransparency=1,ZIndex=16})
  for i=0,23 do
   local a=i*math.pi/12
   local d=make("Frame",spinner,{AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromOffset(14+10*math.cos(a),14+10*math.sin(a)),Size=UDim2.fromOffset(3.1,1.8),Rotation=math.deg(a)+90,BackgroundColor3=neon,BackgroundTransparency=.08+.90*i/23,BorderSizePixel=0,ZIndex=16})
   make("UICorner",d,{CornerRadius=UDim.new(1,0)})
  end
- local duration=reducedMotion and .18 or 2.05
+ local duration=reducedMotion and .18 or 2.1
  local t0=os.clock()
  local previous=0
  local index=1
@@ -151,7 +152,7 @@ function Intro.play(gui,target,reducedMotion,onMove)
    local f=layer[1]
    f.Visible=amount>0
    f.Position=UDim2.fromOffset(pos.X,pos.Y)
-   f.Size=UDim2.fromOffset(amount+.35,layer[2])
+   f.Size=UDim2.fromOffset(amount+1.1,layer[2])
   end
  end
  repeat
@@ -170,13 +171,16 @@ function Intro.play(gui,target,reducedMotion,onMove)
  until os.clock()-t0>=duration or not gui.Parent
  if not gui.Parent then return end
  for i=index,#mark.segments do reveal(mark.segments[i],mark.segments[i].length) end
- local deadline=os.clock()+3
+ local deadline=os.clock()+8
  while not mark.ready() and os.clock()<deadline and gui.Parent do
   spinner.Rotation=(os.clock()-t0)*240
   RunService.RenderStepped:Wait()
  end
  if not gui.Parent then return end
- tween(mark.fill,.55,{GroupTransparency=0})
+ for _,child in ipairs(mark.fill:GetChildren()) do
+  if child:IsA("ImageLabel") then tween(child,.55,{ImageTransparency=0}) elseif child:IsA("Frame") then tween(child,.55,{BackgroundTransparency=0}) end
+ end
+ tween(label,.4,{TextTransparency=0})
  for _,s in ipairs(mark.segments) do
   for _,layer in ipairs(s.layers) do tween(layer[1],.6,{BackgroundTransparency=1}) end
  end
@@ -185,7 +189,7 @@ function Intro.play(gui,target,reducedMotion,onMove)
   spinner.Rotation=(os.clock()-t0)*240
   RunService.RenderStepped:Wait()
  end
- spinner:Destroy()
+ spinner:Destroy();label:Destroy()
  if not gui.Parent then return end
  for _,s in ipairs(mark.segments) do for _,layer in ipairs(s.layers) do layer[1]:Destroy() end end
  if onMove then onMove() end
