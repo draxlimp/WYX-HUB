@@ -18,7 +18,7 @@ local translations={
  ["Hitbox Mode"]={"Modo de hitbox","Hitbox mode","Modo hitbox","碰撞箱模式"},["Enable Hitbox Preview / Test"]={"Ativar prévia","Enable preview","Activar vista previa","启用预览"},["Preview Size (physical max 5x)"]={"Tamanho da prévia","Preview size","Tamaño de vista","预览尺寸"},["Hitbox Part"]={"Parte da hitbox","Hitbox part","Parte hitbox","碰撞部位"},["Show Hitbox Preview"]={"Exibir prévia","Show preview","Mostrar vista","显示预览"},["Preview Color"]={"Cor da prévia","Preview color","Color de vista","预览颜色"},["Preview Transparency"]={"Transparência","Transparency","Transparencia","透明度"},
  Movement={"Movimento","Movement","Movimiento","移动"},["Enable Movement"]={"Ativar movimento","Enable movement","Activar movimiento","启用移动"},["Movement Method"]={"Método de movimento","Movement method","Método de movimiento","移动方式"},["Movement Speed"]={"Velocidade","Movement speed","Velocidad","移动速度"},["Enable Fly"]={"Ativar voo","Enable fly","Activar vuelo","启用飞行"},["Fly Speed"]={"Velocidade de voo","Fly speed","Velocidad de vuelo","飞行速度"},["FOV Visuals"]={"Visual da mira","Aim visuals","Visual de mira","瞄准显示"},["Show FOV Circle"]={"Mostrar círculo FOV","Show FOV circle","Mostrar círculo FOV","显示范围圈"},["FOV Color"]={"Cor do FOV","FOV color","Color FOV","范围颜色"},
  Camera={"Câmera","Camera","Cámara","相机"},["Custom Camera FOV"]={"FOV personalizado","Custom camera FOV","FOV personalizado","自定义视野"},["Camera FOV"]={"FOV da câmera","Camera FOV","FOV de cámara","相机视野"},["Player ESP"]={"Visualização de jogadores","Player ESP","Visualización de jugadores","玩家显示"},["Enable ESP"]={"Ativar ESP","Enable ESP","Activar ESP","启用显示"},["Name ESP"]={"Nomes","Names","Nombres","名称"},["Health ESP"]={"Vida","Health","Salud","生命值"},["Distance ESP"]={"Distância","Distance","Distancia","距离"},["ESP Color"]={"Cor ESP","ESP color","Color ESP","显示颜色"},["ESP Outline"]={"Contorno","Outline","Contorno","轮廓"},["ESP Health Bar"]={"Barra de vida","Health bar","Barra de salud","生命条"},["ESP Max Distance"]={"Distância máxima","Max distance","Distancia máxima","最大距离"},["ESP Text Size"]={"Tamanho do texto","Text size","Tamaño de texto","文字大小"},["ESP Visible Only"]={"Somente visíveis","Visible only","Solo visibles","仅可见"},
- ["Auto Save"]={"Salvamento automático","Automatic save","Guardado automático","自动保存"},["Save Now"]={"Salvar agora","Save now","Guardar ahora","立即保存"},["Language"]={"Idioma","Language","Idioma","语言"},["Background Motion"]={"Animar fundo","Background motion","Animar fondo","背景动画"},["Rejoin"]={"Reconectar","Rejoin","Reconectar","重新加入"},["New Server"]={"Novo servidor","New server","Nuevo servidor","新服务器"},["Leave Game"]={"Sair do jogo","Leave game","Salir del juego","退出游戏"},["Unload Script"]={"Fechar interface","Close interface","Cerrar interfaz","关闭界面"},["Tutorial"]={"Tutorial","Tutorial","Tutorial","教程"},["Execute"]={"Executar","Run","Ejecutar","执行"},["Search players"]={"Buscar jogadores","Search players","Buscar jugadores","搜索玩家"},["Select player"]={"Selecione um jogador","Select a player","Selecciona un jugador","选择玩家"},["Add friend"]={"Marcar como amigo","Mark as friend","Marcar como amigo","标记好友"},["Remove friend"]={"Remover amigo","Remove friend","Eliminar amigo","移除好友"},["Teleport"]={"Teleportar","Teleport","Teletransportar","传送"},["Connected"]={"Roblox conectado","Roblox connected","Roblox conectado","Roblox 已连接"},["Current game"]={"Experiência atual","Current experience","Experiencia actual","当前体验"},["Discord optional"]={"Integração externa opcional","Optional desktop integration","Integración externa opcional","可选桌面集成"}
+ ["Auto Save"]={"Salvamento automático","Automatic save","Guardado automático","自动保存"},["Save Now"]={"Salvar agora","Save now","Guardar ahora","立即保存"},["Language"]={"Idioma","Language","Idioma","语言"},["Background Motion"]={"Animar fundo","Background motion","Animar fondo","背景动画"},["Rejoin"]={"Reconectar","Rejoin","Reconectar","重新加入"},["New Server"]={"Novo servidor","New server","Nuevo servidor","新服务器"},["Leave Game"]={"Sair do jogo","Leave game","Salir del juego","退出游戏"},["Unload Script"]={"Fechar interface","Close interface","Cerrar interfaz","关闭界面"},["Tutorial"]={"Tutorial","Tutorial","Tutorial","教程"}, ["Fly"]={"Voo","Fly","Vuelo","飞行"},["K: abrir/fechar • Mira: RMB • Fly: WASD, Espaço e Ctrl • Servidor: selecione um jogador • Clique na cor para abrir a roda HSV."]={"K: abrir/fechar • Mira: RMB • Fly: WASD, Espaço e Ctrl • Servidor: selecione um jogador • Clique na cor para abrir a roda HSV.","K: toggle menu • Aim: RMB • Fly: WASD, Space and Ctrl • Server: select a player • Click a color for HSV wheel.","K: abrir/cerrar • Mira: RMB • Vuelo: WASD, Espacio y Ctrl • Servidor: selecciona un jugador • Pulsa un color para la rueda HSV.","K：打开/关闭 • 瞄准：右键 • 飞行：WASD、空格和Ctrl • 服务器：选择玩家 • 点击颜色打开HSV色轮。"},["Execute"]={"Executar","Run","Ejecutar","执行"},["Search players"]={"Buscar jogadores","Search players","Buscar jugadores","搜索玩家"},["Select player"]={"Selecione um jogador","Select a player","Selecciona un jugador","选择玩家"},["Add friend"]={"Marcar como amigo","Mark as friend","Marcar como amigo","标记好友"},["Remove friend"]={"Remover amigo","Remove friend","Eliminar amigo","移除好友"},["Teleport"]={"Teleportar","Teleport","Teletransportar","传送"},["Connected"]={"Roblox conectado","Roblox connected","Roblox conectado","Roblox 已连接"},["Current game"]={"Experiência atual","Current experience","Experiencia actual","当前体验"},["Discord optional"]={"Integração externa opcional","Optional desktop integration","Integración externa opcional","可选桌面集成"}
 }
 local langIndex={pt=1,en=2,es=3,zh=4}
 local function tr(s)
@@ -85,10 +85,12 @@ local icons={
 local function icon(parent,name)
  local data=icons[name] or icons.Home
  local f=new("Frame",parent,{BackgroundTransparency=1,AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),Size=UDim2.fromOffset(24,24)})
+ local iconImage
  local ok=pcall(function()
   local n=96
   local image=AssetService:CreateEditableImage({Size=Vector2.new(n,n)})
   assert(image,"image unavailable")
+  iconImage=image
   local pixels=buffer.create(n*n*4)
   for y=0,n-1 do for x=0,n-1 do
    local p=Vector2.new((x+.5)*24/n,(y+.5)*24/n)
@@ -111,6 +113,7 @@ local function icon(parent,name)
   f.Destroying:Once(function() image:Destroy() end)
  end)
  if not ok then
+  if iconImage then iconImage:Destroy() end
   local function stroke(a,b)
    local dx,dy=b[1]-a[1],b[2]-a[2]
    local l=new("Frame",f,{BackgroundColor3=C.text,BorderSizePixel=0,AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromOffset((a[1]+b[1])/2,(a[2]+b[2])/2),Size=UDim2.fromOffset(math.sqrt(dx*dx+dy*dy)+.6,1.7),Rotation=math.deg(math.atan2(dy,dx))})
@@ -132,7 +135,7 @@ local function card(p,h)
 end
 local function row(p,name,h)
  local f=card(p,h or 48)
- text(f,name,13,UDim2.fromOffset(13,0),UDim2.new(.56,-13,1,0),C.text,true)
+ text(f,name,13,UDim2.fromOffset(13,0),UDim2.new(.56,-13,0,h or 48),C.text,true)
  return f
 end
 local function account(p)
@@ -165,9 +168,9 @@ local function remoteCall(action,data)
  if not ok then return false,tostring(a) end
  return a,b
 end
-function WYX:ServerAction(action,data)
+function WYX:ServerAction(action,data,silent)
  local ok,result=remoteCall(action,data)
- self:Notify({Title="WYX HUB",Content=ok and "Solicitação aceita." or tostring(result)})
+ if not silent then self:Notify({Title="WYX HUB",Content=ok and "Solicitação aceita." or tostring(result)}) end
  return ok,result
 end
 function WYX:BuildServer(page)
@@ -228,6 +231,7 @@ function WYX:BuildServer(page)
  connect(query:GetPropertyChangedSignal("Text"),refresh)
  connect(Players.PlayerAdded,refresh)
  connect(Players.PlayerRemoving,function(plr) if selected==plr then setSelected(nil) end;task.defer(function() if list.Parent then refresh() end end) end)
+ self._refreshRoster=refresh
  refresh()
 end
 function WYX:CreateWindow(opts)
@@ -300,9 +304,9 @@ function WYX:CreateWindow(opts)
    return text(page,s,11,UDim2.new(),UDim2.new(1,0,0,24),C.muted,true)
   end
   function t:CreateParagraph(o)
-   local f=card(page,74)
+   local f=card(page,90)
    text(f,o.Title,13,UDim2.fromOffset(13,6),UDim2.new(1,-26,0,20),C.text,true)
-   local l=text(f,o.Content,12,UDim2.fromOffset(13,28),UDim2.new(1,-26,0,40),C.muted)
+   local l=text(f,o.Content,12,UDim2.fromOffset(13,28),UDim2.new(1,-26,0,57),C.muted)
    l.TextWrapped=true; l.TextTruncate=Enum.TextTruncate.None
    return f
   end
@@ -384,10 +388,12 @@ function WYX:CreateWindow(opts)
    local popup=new("Frame",f,{BackgroundTransparency=1,Position=UDim2.fromOffset(14,56),Size=UDim2.new(1,-28,0,158),Visible=false})
    local wheel=new("ImageButton",popup,{BackgroundTransparency=1,AutoButtonColor=false,Position=UDim2.fromOffset(4,2),Size=UDim2.fromOffset(150,150)})
    local h,sat,v=value:ToHSV()
+   local wheelImage
    local ok=pcall(function()
     local n=192
     local im=AssetService:CreateEditableImage({Size=Vector2.new(n,n)})
     assert(im,"wheel unavailable")
+    wheelImage=im
     local pixels=buffer.create(n*n*4)
     for y=0,n-1 do for x=0,n-1 do
      local dx,dy=(x+.5-n/2)/(n/2),(y+.5-n/2)/(n/2)
@@ -402,6 +408,7 @@ function WYX:CreateWindow(opts)
     wheel.Destroying:Once(function() im:Destroy() end)
    end)
    if not ok then
+    if wheelImage then wheelImage:Destroy() end
     for ring=0,8 do
      local n=ring==0 and 1 or ring*8
      for i=0,n-1 do
@@ -495,6 +502,7 @@ local function encode(flags)
  return out
 end
 function WYX:SaveConfiguration(silent)
+ if self._loading then return false end
  local pg=LocalPlayer:WaitForChild("PlayerGui")
  for name,value in pairs(self.Flags) do pg:SetAttribute("WYX_"..name,value) end
  local friends={}
@@ -526,10 +534,12 @@ function WYX:LoadConfiguration()
   if value~=nil then pcall(function() control:Set(value) end) end
  end
  self._loading=false
+ if self._refreshRoster then self._refreshRoster() end
 end
 function WYX:Destroy()
  for _,c in ipairs(self._connections) do c:Disconnect() end
  table.clear(self._connections)
+ self._refreshRoster=nil
  if self.Gui then self.Gui:Destroy(); self.Gui=nil end
 end
 return WYX
