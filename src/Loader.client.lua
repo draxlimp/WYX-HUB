@@ -38,6 +38,7 @@ local Config = {
     MoveMode = "WalkSpeed",
     MoveSpeed = 24,
     Fly = false,
+    NoClip = false,
     FlySpeed = 40,
     CameraFOV = 70,
     CustomCameraFOV = false,
@@ -531,7 +532,7 @@ local MoveRay = RaycastParams.new()
 MoveRay.FilterType = Enum.RaycastFilterType.Exclude
 
 table.insert(Connections, RunService.Heartbeat:Connect(function(dt)
-    if not Running or not Config.MoveEnabled then
+    if not Running or not Config.MoveEnabled or Config.Fly then
         if MoveBaseline then RestoreMovement() end
         return
     end
@@ -572,41 +573,82 @@ table.insert(Connections, RunService.Heartbeat:Connect(function(dt)
     end
 end))
 
--- Fly is available only with authorization from the experience server.
-local FlightAllowed=false
-local FlyBaseline=nil
+-- Authorized flight and collision-free spectator modes.
+local ReplicatedStorage=game:GetService("ReplicatedStorage")
+local locomotion={Fly={wanted=false,active=false,busy=false,action="fly"},NoClip={wanted=false,active=false,busy=false,action="noclip"}}
+local function requestMode(name,enabled)
+ local mode=locomotion[name]
+ mode.wanted=enabled==true and Running
+ if mode.busy then return end
+ mode.busy=true
+ task.spawn(function()
+  while mode.wanted~=mode.active do
+   local target=mode.wanted
+   local ok,result=Rayfield:ServerAction(mode.action,target,true)
+   if not ok then
+    mode.wanted=false;mode.active=false;Config[name]=false
+    local control=Rayfield._controls[name]
+    if Running and control then control:Set(false,true) end
+    if Running then Rayfield:Notify({Title="WYX HUB",Content=tostring(result)}) end
+    break
+   end
+   mode.active=target;Config[name]=target
+   if not Running then mode.wanted=false end
+  end
+  mode.busy=false
+ end)
+end
 local function StopFlight()
-    if FlyBaseline and FlyBaseline.hum.Parent then FlyBaseline.hum.PlatformStand=FlyBaseline.platform end
-    FlyBaseline=nil
+ requestMode("Fly",false)
+ requestMode("NoClip",false)
 end
-local function SetFlight(enabled)
-    Config.Fly=false
-    if enabled then
-        FlightAllowed=Rayfield:ServerAction("authorized",nil,true)
-        Config.Fly=FlightAllowed==true
-        if not Config.Fly then Rayfield:Notify({Title="WYX HUB",Content="Voo requer autorização do servidor."}) end
-    else StopFlight() end
-end
+local function SetFlight(enabled) requestMode("Fly",enabled) end
+local function SetNoClip(enabled) requestMode("NoClip",enabled) end
+local lastSend=0
 table.insert(Connections,RunService.Heartbeat:Connect(function()
-    if not Running or not Config.Fly or not FlightAllowed then StopFlight();return end
-    local char=LP.Character
-    local hum=char and char:FindFirstChildOfClass("Humanoid")
-    local root=char and char:FindFirstChild("HumanoidRootPart")
-    if not hum or not root or hum.Health<=0 then StopFlight();return end
-    if not FlyBaseline or FlyBaseline.hum~=hum then StopFlight();FlyBaseline={hum=hum,platform=hum.PlatformStand} end
-    local cam=workspace.CurrentCamera
-    if not cam then return end
-    local dir=Vector3.zero
-    if not UIS:GetFocusedTextBox() then
-        if UIS:IsKeyDown(Enum.KeyCode.W) then dir+=cam.CFrame.LookVector end
-        if UIS:IsKeyDown(Enum.KeyCode.S) then dir-=cam.CFrame.LookVector end
-        if UIS:IsKeyDown(Enum.KeyCode.D) then dir+=cam.CFrame.RightVector end
-        if UIS:IsKeyDown(Enum.KeyCode.A) then dir-=cam.CFrame.RightVector end
-        if UIS:IsKeyDown(Enum.KeyCode.Space) then dir+=Vector3.yAxis end
-        if UIS:IsKeyDown(Enum.KeyCode.LeftControl) then dir-=Vector3.yAxis end
-    end
-    hum.PlatformStand=true
-    root.AssemblyLinearVelocity=dir.Magnitude>0 and dir.Unit*Config.FlySpeed or Vector3.zero
+ if not Running or not (Config.Fly or Config.NoClip) then return end
+ local char=LP.Character
+ local hum=char and char:FindFirstChildOfClass("Humanoid")
+ if not hum or hum.Health<=0 then
+  StopFlight()
+  for name in pairs(locomotion) do
+   local ctrl=Rayfield._controls[name];if ctrl then ctrl:Set(false,true) end
+  end
+  return
+ end
+ local event=ReplicatedStorage:FindFirstChild("WYXMovementInput")
+ if not event or not event:IsA("RemoteEvent") then
+  StopFlight()
+  for name in pairs(locomotion) do
+   local ctrl=Rayfield._controls[name];if ctrl then ctrl:Set(false,true) end
+  end
+  return
+ end
+ local now=os.clock()
+ if now-lastSend<1/20 then return end
+ lastSend=now
+ local direction=Vector3.zero
+ local cam=workspace.CurrentCamera
+ if Config.Fly and cam and not UIS:GetFocusedTextBox() then
+  local look=cam.CFrame.LookVector
+  local flat=Vector3.new(look.X,0,look.Z)
+  if flat.Magnitude>.001 then flat=flat.Unit else flat=Vector3.new(0,0,-1) end
+  local right=flat:Cross(Vector3.yAxis)
+  if UIS:IsKeyDown(Enum.KeyCode.W) then direction+=flat end
+  if UIS:IsKeyDown(Enum.KeyCode.S) then direction-=flat end
+  if UIS:IsKeyDown(Enum.KeyCode.D) then direction+=right end
+  if UIS:IsKeyDown(Enum.KeyCode.A) then direction-=right end
+  if UIS:IsKeyDown(Enum.KeyCode.Space) then direction+=Vector3.yAxis end
+  if UIS:IsKeyDown(Enum.KeyCode.LeftControl) or UIS:IsKeyDown(Enum.KeyCode.RightControl) then direction-=Vector3.yAxis end
+  if direction.Magnitude>1 then direction=direction.Unit end
+ end
+ event:FireServer(direction,Config.FlySpeed,Config.NoClip)
+end))
+table.insert(Connections,LP.CharacterRemoving:Connect(function()
+ StopFlight()
+ for name in pairs(locomotion) do
+  local ctrl=Rayfield._controls[name];if ctrl then ctrl:Set(false,true) end
+ end
 end))
 
 -- Local camera preferences. Restore the previous camera FOV on disable/unload.
@@ -1044,6 +1086,7 @@ MoveTab:CreateSlider({
 MoveTab:CreateSection("Fly")
 MoveTab:CreateToggle({Name="Enable Fly",CurrentValue=false,Flag="Fly",Callback=SetFlight})
 MoveTab:CreateSlider({Name="Fly Speed",Range={10,100},Increment=1,CurrentValue=Config.FlySpeed,Flag="FlySpeed",Callback=function(v) Config.FlySpeed=v end})
+MoveTab:CreateToggle({Name="NoClip",CurrentValue=false,Flag="NoClip",Callback=SetNoClip})
 AimTab:CreateSection("FOV Visuals")
 
 AimTab:CreateToggle({
