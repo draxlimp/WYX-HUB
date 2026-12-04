@@ -462,12 +462,10 @@ RunService:BindToRenderStep(
     end
 )
 
--- HITBOX | physical, server-authorized tagged targets; independent optional visual overlay.
+-- HITBOX | independent training query volumes (server) and non-physical preview (client).
 local CollectionService=game:GetService("CollectionService")
 local ExpandedHitboxes={}
-local sentPhysical=false
-local physicalState=false
-local physicalDirty=false
+local sentKey=nil
 local requestRunning=false
 local lastRequest=0
 local function RestoreHitbox(part)
@@ -479,20 +477,25 @@ local function ClearHitboxes()
  for part in pairs(ExpandedHitboxes) do RestoreHitbox(part) end
 end
 local function UpdateHitboxes()
- local desired=Running and Config.HitboxExpander and Config.HitboxMode=="Physical" and math.clamp(Config.HitboxScale,1,5) or false
- if desired~=sentPhysical and not requestRunning and os.clock()-lastRequest>.35 then
-  sentPhysical=desired;requestRunning=true;lastRequest=os.clock()
+ local enabled=Running and Config.HitboxExpander and Config.HitboxMode=="Physical"
+ local scale=math.clamp(Config.HitboxScale,1,20)
+ local key=enabled and (Config.HitboxPart..":"..tostring(scale)) or "off"
+ if sentKey==nil and not enabled then sentKey="off" end
+ if key~=sentKey and not requestRunning and os.clock()-lastRequest>.5 then
+  local desired=enabled and {scale=scale,part=Config.HitboxPart} or false
+  sentKey=key;requestRunning=true;lastRequest=os.clock()
   task.spawn(function()
-   local ok=Rayfield:ServerAction("hitbox",desired)
-   physicalState=ok and desired~=false
+   local ok=Rayfield:ServerAction("hitbox",desired,desired==false)
    requestRunning=false
    if not Running and desired~=false and ok then Rayfield:ServerAction("hitbox",false,true) end
   end)
  end
  if not Running or not Config.HitboxExpander or not Config.HitboxPreview then ClearHitboxes();return end
  local live={}
- for _,part in ipairs(CollectionService:GetTagged("WYXHitboxTarget")) do
-  if part:IsA("BasePart") and part:IsDescendantOf(workspace) then
+ local physical=Config.HitboxMode=="Physical"
+ local tag=physical and "WYXTrainingQueryVolume" or "WYXHitboxTarget"
+ for _,part in ipairs(CollectionService:GetTagged(tag)) do
+  if part:IsA("BasePart") and part:IsDescendantOf(workspace) and (physical or part.Name==Config.HitboxPart) then
    live[part]=true
    local adorn=ExpandedHitboxes[part]
    if not adorn then
@@ -500,15 +503,16 @@ local function UpdateHitboxes()
    end
    adorn.Color3=Config.HitboxColor
    adorn.Transparency=Config.HitboxTransparency
-   adorn.Size=Config.HitboxMode=="Physical" and part.Size or part.Size*Config.HitboxScale
+   adorn.Size=physical and part.Size or part.Size*scale
   end
  end
  for part in pairs(ExpandedHitboxes) do if not live[part] then RestoreHitbox(part) end end
 end
 table.insert(Connections,CollectionService:GetInstanceRemovedSignal("WYXHitboxTarget"):Connect(RestoreHitbox))
+table.insert(Connections,CollectionService:GetInstanceRemovedSignal("WYXTrainingQueryVolume"):Connect(RestoreHitbox))
 task.spawn(function()
  while Running do UpdateHitboxes();task.wait(.15) end
- if sentPhysical then Rayfield:ServerAction("hitbox",false,true) end
+ if sentKey and sentKey~="off" then Rayfield:ServerAction("hitbox",false,true) end
  ClearHitboxes()
 end)
 
@@ -922,8 +926,8 @@ TriggerTab:CreateButton({
 
 HitboxTab:CreateSection("Hitbox")
 HitboxTab:CreateParagraph({
-    Title = "Hitbox física",
-    Content = "Physical: altera Size e CanQuery nas peças autorizadas pelo servidor (até 5x). Preview: somente contorno."
+    Title = "Hitbox de treino",
+    Content = "Volume independente de 1–20x em alvos NPC autorizados; não altera cabeça ou raiz. A integração de acertos é do jogo."
 })
 HitboxTab:CreateDropdown({
     Name = "Hitbox Mode",
@@ -951,13 +955,13 @@ HitboxTab:CreateToggle({
 
 HitboxTab:CreateSlider({
     Name = "Hitbox Size",
-    Range = {1, 5},
+    Range = {1, 20},
     Increment = 0.5,
     Suffix = "x",
     CurrentValue = Config.HitboxScale,
     Flag = "HitboxScale",
     Callback = function(Value)
-        Config.HitboxScale = math.clamp(Value, 1, 5)
+        Config.HitboxScale = math.clamp(Value, 1, 20)
         if Config.HitboxExpander then
             UpdateHitboxes()
         end
