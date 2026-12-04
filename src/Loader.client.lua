@@ -31,7 +31,7 @@ local Config = {
     HitboxPart = "HumanoidRootPart",
     HitboxPreview = true,
     HitboxScale = 2,
-    HitboxMode = "Preview",
+    HitboxMode = "Physical",
     HitboxColor = Color3.fromRGB(65, 105, 225),
     HitboxTransparency = 0.8,
     MoveEnabled = false,
@@ -462,94 +462,54 @@ RunService:BindToRenderStep(
     end
 )
 
--- HITBOX | independent visual preview.
--- Physical changes are limited to Studio tests and never applied to live games.
-local ExpandedHitboxes = {}
-
-local function RestoreHitbox(Player)
-    local Data = ExpandedHitboxes[Player]
-    if not Data then return end
-    ExpandedHitboxes[Player] = nil
-    if Data.Preview then Data.Preview:Destroy() end
-    local Part = Data.Part
-    if Data.Modified and Part.Parent then
-        pcall(function()
-            Part.Size = Data.Size
-            Part.CanCollide = false
-            Part.CanQuery = Data.CanQuery
-            Part.CanCollide = Data.CanCollide
-        end)
-    end
+-- HITBOX | physical, server-authorized tagged targets; independent optional visual overlay.
+local CollectionService=game:GetService("CollectionService")
+local ExpandedHitboxes={}
+local sentPhysical=false
+local physicalState=false
+local physicalDirty=false
+local requestRunning=false
+local lastRequest=0
+local function RestoreHitbox(part)
+ local preview=ExpandedHitboxes[part]
+ ExpandedHitboxes[part]=nil
+ if preview then preview:Destroy() end
 end
-
 local function ClearHitboxes()
-    for Player in pairs(ExpandedHitboxes) do RestoreHitbox(Player) end
+ for part in pairs(ExpandedHitboxes) do RestoreHitbox(part) end
 end
-
 local function UpdateHitboxes()
-    if not Running or not Config.HitboxExpander then
-        ClearHitboxes()
-        return
-    end
-
-    local Physical = RunService:IsStudio() and Config.HitboxMode == "Physical (Studio)"
-    for _, Player in ipairs(Players:GetPlayers()) do
-        local Character = Player.Character
-        local Humanoid = Character and Character:FindFirstChildOfClass("Humanoid")
-        local Part = Character and Character:FindFirstChild(Config.HitboxPart)
-        if IsEnemy(Player) and Humanoid and Humanoid.Health > 0
-            and Part and Part:IsA("BasePart") then
-            local Data = ExpandedHitboxes[Player]
-            if Data and (Data.Part ~= Part or Data.Modified ~= Physical) then
-                RestoreHitbox(Player)
-                Data = nil
-            end
-            if not Data then
-                Data = {
-                    Part = Part, Size = Part.Size,
-                    CanCollide = Part.CanCollide, CanQuery = Part.CanQuery,
-                    Modified = Physical
-                }
-                ExpandedHitboxes[Player] = Data
-            end
-
-            -- Never resize a live opponent. The adornment has no physical collision.
-            if Physical then
-                Part.CanCollide = false
-                Part.CanQuery = true
-                Part.Size = Data.Size * math.clamp(Config.HitboxScale, 1, 5)
-            else
-                Data.Size = Part.Size
-            end
-
-            if Config.HitboxPreview then
-                if not Data.Preview then
-                    local Preview = Instance.new("BoxHandleAdornment")
-                    Preview.Name = "WYX_HitboxPreview"
-                    Preview.Adornee = Part
-                    Preview.AlwaysOnTop = false
-                    Preview.Parent = Gui
-                    Data.Preview = Preview
-                end
-                Data.Preview.Color3 = Config.HitboxColor
-                Data.Preview.Transparency = Config.HitboxTransparency
-                Data.Preview.Size = Data.Size * Config.HitboxScale
-            elseif Data.Preview then
-                Data.Preview:Destroy()
-                Data.Preview = nil
-            end
-        else
-            RestoreHitbox(Player)
-        end
-    end
+ local desired=Running and Config.HitboxExpander and Config.HitboxMode=="Physical" and math.clamp(Config.HitboxScale,1,5) or false
+ if desired~=sentPhysical and not requestRunning and os.clock()-lastRequest>.35 then
+  sentPhysical=desired;requestRunning=true;lastRequest=os.clock()
+  task.spawn(function()
+   local ok=Rayfield:ServerAction("hitbox",desired)
+   physicalState=ok and desired~=false
+   requestRunning=false
+   if not Running and desired~=false and ok then Rayfield:ServerAction("hitbox",false,true) end
+  end)
+ end
+ if not Running or not Config.HitboxExpander or not Config.HitboxPreview then ClearHitboxes();return end
+ local live={}
+ for _,part in ipairs(CollectionService:GetTagged("WYXHitboxTarget")) do
+  if part:IsA("BasePart") and part:IsDescendantOf(workspace) then
+   live[part]=true
+   local adorn=ExpandedHitboxes[part]
+   if not adorn then
+    adorn=Instance.new("BoxHandleAdornment");adorn.Name="WYX_Hitbox";adorn.Adornee=part;adorn.AlwaysOnTop=false;adorn.Parent=Gui;ExpandedHitboxes[part]=adorn
+   end
+   adorn.Color3=Config.HitboxColor
+   adorn.Transparency=Config.HitboxTransparency
+   adorn.Size=Config.HitboxMode=="Physical" and part.Size or part.Size*Config.HitboxScale
+  end
+ end
+ for part in pairs(ExpandedHitboxes) do if not live[part] then RestoreHitbox(part) end end
 end
-
-table.insert(Connections, Players.PlayerRemoving:Connect(RestoreHitbox))
+table.insert(Connections,CollectionService:GetInstanceRemovedSignal("WYXHitboxTarget"):Connect(RestoreHitbox))
 task.spawn(function()
-    while Running do
-        UpdateHitboxes()
-        task.wait(0.15)
-    end
+ while Running do UpdateHitboxes();task.wait(.15) end
+ if sentPhysical then Rayfield:ServerAction("hitbox",false,true) end
+ ClearHitboxes()
 end)
 
 -- MOVEMENT | client-side local character controller. Server-authoritative games may override it.
@@ -960,26 +920,27 @@ TriggerTab:CreateButton({
     end
 })
 
-HitboxTab:CreateSection("Visualizacao e testes")
+HitboxTab:CreateSection("Hitbox")
 HitboxTab:CreateParagraph({
-    Title = "Modo seguro",
-    Content = "Preview: amplia apenas o desenho, sem alterar a fisica. Physical: somente Studio e limitado a 5x."
+    Title = "Hitbox física",
+    Content = "Physical: altera Size e CanQuery nas peças autorizadas pelo servidor (até 5x). Preview: somente contorno."
 })
 HitboxTab:CreateDropdown({
     Name = "Hitbox Mode",
-    Options = {"Preview", "Physical (Studio)"},
+    Options = {"Physical", "Preview"},
     CurrentOption = {Config.HitboxMode},
     MultipleOptions = false,
     Flag = "HitboxMode",
     Callback = function(Value)
-        Config.HitboxMode = type(Value) == "table" and Value[1] or Value
+        local mode=type(Value) == "table" and Value[1] or Value
+        Config.HitboxMode = mode=="Physical (Studio)" and "Physical" or mode
         ClearHitboxes()
         UpdateHitboxes()
     end
 })
 
 HitboxTab:CreateToggle({
-    Name = "Enable Hitbox Preview / Test",
+    Name = "Enable Hitbox",
     CurrentValue = Config.HitboxExpander,
     Flag = "HitboxExpander",
     Callback = function(Value)
@@ -989,14 +950,14 @@ HitboxTab:CreateToggle({
 })
 
 HitboxTab:CreateSlider({
-    Name = "Preview Size (physical max 5x)",
-    Range = {1, 20},
+    Name = "Hitbox Size",
+    Range = {1, 5},
     Increment = 0.5,
     Suffix = "x",
     CurrentValue = Config.HitboxScale,
     Flag = "HitboxScale",
     Callback = function(Value)
-        Config.HitboxScale = math.clamp(Value, 1, 20)
+        Config.HitboxScale = math.clamp(Value, 1, 5)
         if Config.HitboxExpander then
             UpdateHitboxes()
         end
