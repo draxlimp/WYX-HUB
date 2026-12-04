@@ -26,6 +26,8 @@ local function tr(s)
  return t and t[langIndex[WYX.Language] or 1] or s
 end
 function WYX:SetLanguage(lang)
+ local names={["Português"]="pt",English="en",["Español"]="es",["简体中文"]="zh"}
+ lang=names[lang] or lang
  self.Language=langIndex[lang] and lang or "pt"
  for label,key in pairs(self._labels) do
   if label.Parent then label.Text=tr(key) else self._labels[label]=nil end
@@ -163,12 +165,14 @@ local function account(p)
 end
 local function remoteCall(action,data)
  local remote=ReplicatedStorage:FindFirstChild("WYXHubService")
+ if not remote and action=="load" then remote=ReplicatedStorage:WaitForChild("WYXHubService",4) end
  if not remote or not remote:IsA("RemoteFunction") then return false,"Servidor WYX indisponível" end
  local ok,a,b=pcall(function() return remote:InvokeServer(action,data) end)
  if not ok then return false,tostring(a) end
  return a,b
 end
 function WYX:ServerAction(action,data,silent)
+ if (action=="rejoin" or action=="newServer") and self.AutoSave then self:SaveConfiguration(true) end
  local ok,result=remoteCall(action,data)
  if not silent then self:Notify({Title="WYX HUB",Content=ok and "Solicitação aceita." or tostring(result)}) end
  return ok,result
@@ -515,7 +519,13 @@ function WYX:Changed()
  if self._loading or not self.AutoSave then return end
  self._revision+=1
  local current=self._revision
- task.delay(6,function() if self.Gui and self.AutoSave and self._revision==current then self:SaveConfiguration(true) end end)
+ task.delay(6,function()
+  if not self.Gui or not self.AutoSave or self._revision~=current then return end
+  local ok=self:SaveConfiguration(true)
+  if not ok and ReplicatedStorage:FindFirstChild("WYXHubService") then
+   task.delay(12,function() if self.Gui and self.AutoSave and self._revision==current then self:SaveConfiguration(true) end end)
+  end
+ end)
 end
 function WYX:LoadConfiguration()
  self._loading=true
