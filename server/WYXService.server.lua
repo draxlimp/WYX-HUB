@@ -4,7 +4,12 @@ local ReplicatedStorage=game:GetService("ReplicatedStorage")
 local Players=game:GetService("Players")
 local TeleportService=game:GetService("TeleportService")
 local RunService=game:GetService("RunService")
-local store=DataStoreService:GetDataStore("WYXPreferences_v1")
+local CollectionService=game:GetService("CollectionService")
+local store
+local function dataStore()
+ if not store then store=DataStoreService:GetDataStore("WYXPreferences_v1") end
+ return store
+end
 local allowed={}
 -- Add authorized developer UserIds to allowed, e.g. allowed[123456]=true.
 local function authorized(p)
@@ -37,9 +42,43 @@ local function restore(p)
  movement[p]=nil
  if d and d.humanoid.Parent then d.humanoid.WalkSpeed=d.speed end
 end
+-- Real size/query changes only on parts deliberately tagged by the experience owner.
+local hitboxOwner=nil
+local hitboxes={}
+local hitboxScale=1
+local function restoreHitbox(part)
+ local state=hitboxes[part]
+ hitboxes[part]=nil
+ if state and part.Parent then part.Size=state.size;part.CanQuery=state.query;part.CanCollide=state.collide end
+end
+local function clearHitboxes()
+ for part in pairs(hitboxes) do restoreHitbox(part) end
+ hitboxOwner=nil;hitboxScale=1
+end
+local function applyHitbox(part)
+ if not hitboxOwner or not part:IsA("BasePart") or not part:IsDescendantOf(workspace) then return end
+ if not hitboxes[part] then hitboxes[part]={size=part.Size,query=part.CanQuery,collide=part.CanCollide} end
+ local original=hitboxes[part].size
+ part.CanCollide=false;part.CanQuery=true
+ part.Size=Vector3.new(math.min(original.X*hitboxScale,64),math.min(original.Y*hitboxScale,64),math.min(original.Z*hitboxScale,64))
+end
+CollectionService:GetInstanceAddedSignal("WYXHitboxTarget"):Connect(applyHitbox)
+CollectionService:GetInstanceRemovedSignal("WYXHitboxTarget"):Connect(restoreHitbox)
 remote.OnServerInvoke=function(p,action,data)
- if action=="load" then
-  local ok,value=pcall(function() return store:GetAsync("u:"..p.UserId) end)
+ if action=="capabilities" then
+  return true,{version=2,authorized=authorized(p),physicalTargets=#CollectionService:GetTagged("WYXHitboxTarget")}
+ elseif action=="hitbox" then
+  if not authorized(p) then return false,"Hitbox física requer autorização do servidor." end
+  if data==false then if hitboxOwner==p then clearHitboxes() end;return true end
+  if hitboxOwner and hitboxOwner~=p then return false,"Outro administrador controla as hitboxes." end
+  if type(data)~="number" or data~=data then return false,"Escala inválida" end
+  local targets=CollectionService:GetTagged("WYXHitboxTarget")
+  if #targets==0 then return false,"Nenhuma peça WYXHitboxTarget configurada." end
+  hitboxOwner=p;hitboxScale=math.clamp(data,1,5)
+  for _,part in ipairs(targets) do applyHitbox(part) end
+  return true,#targets
+ elseif action=="load" then
+  local ok,value=pcall(function() return dataStore():GetAsync("u:"..p.UserId) end)
   if not ok then return false,"DataStore indisponível" end
   return true,clean(value) or {flags={},friends={}}
  elseif action=="save" then
@@ -47,7 +86,7 @@ remote.OnServerInvoke=function(p,action,data)
   local value=clean(data)
   if not value then return false,"Configuração inválida" end
   lastSave[p]=os.clock()
-  local ok=pcall(function() store:UpdateAsync("u:"..p.UserId,function() return value end) end)
+  local ok=pcall(function() dataStore():UpdateAsync("u:"..p.UserId,function() return value end) end)
   if not ok then lastSave[p]=nil;return false,"DataStore indisponível" end
   return true
  elseif action=="authorized" then
@@ -78,5 +117,5 @@ remote.OnServerInvoke=function(p,action,data)
  end
  return false,"Ação desconhecida"
 end
-Players.PlayerRemoving:Connect(function(p) restore(p);lastSave[p]=nil end)
+Players.PlayerRemoving:Connect(function(p) restore(p);lastSave[p]=nil;if hitboxOwner==p then clearHitboxes() end end)
 remote.Parent=ReplicatedStorage
