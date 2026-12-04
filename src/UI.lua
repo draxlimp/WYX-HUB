@@ -6,8 +6,36 @@ local Tween=game:GetService("TweenService")
 local Marketplace=game:GetService("MarketplaceService")
 local RunService=game:GetService("RunService")
 local LocalPlayer=Players.LocalPlayer
-local WYX={Flags={},_connections={},_controls={},_ready=false}
-local C={bg=Color3.fromRGB(21,34,86),panel=Color3.fromRGB(18,29,65),hover=Color3.fromRGB(39,63,123),line=Color3.fromRGB(85,117,202),blue=Color3.fromRGB(65,105,225),text=Color3.fromRGB(239,242,249),muted=Color3.fromRGB(170,190,226),green=Color3.fromRGB(57,211,145)}
+local WYX={Flags={},Friends={},_connections={},_controls={},_ready=false,Language="pt",AutoSave=false,_revision=0,_labels={}}
+local C={bg=Color3.fromRGB(11,11,13),panel=Color3.fromRGB(23,23,27),hover=Color3.fromRGB(36,36,43),line=Color3.fromRGB(55,55,63),blue=Color3.fromRGB(65,105,225),text=Color3.fromRGB(243,243,247),muted=Color3.fromRGB(154,157,170),green=Color3.fromRGB(57,211,145)}
+local ReplicatedStorage=game:GetService("ReplicatedStorage")
+local AssetService=game:GetService("AssetService")
+local translations={
+ Home={"Início","Home","Inicio","主页"}, Aim={"Mira","Aim","Puntería","瞄准"}, Visuals={"Visuais","Visuals","Visuales","视觉"}, Misc={"Misc","Misc","Varios","杂项"}, Server={"Servidor","Server","Servidor","服务器"}, Settings={"Configurações","Settings","Ajustes","设置"},
+ ["Combat"]={"Mira assistida","Aim","Puntería","瞄准"},["Triggerbot"]={"Disparo automático","Trigger","Disparo automático","自动触发"},["Timing and diagnostics"]={"Tempo e diagnóstico","Timing and diagnostics","Tiempo y diagnóstico","时间与诊断"},["Visualizacao e testes"]={"Hitbox","Hitbox","Hitbox","碰撞箱"},
+ ["Enable Aimbot"]={"Ativar mira","Enable aim","Activar puntería","启用瞄准"},["Aimbot FOV"]={"Campo da mira","Aim FOV","Campo de mira","瞄准范围"},["Smoothness"]={"Suavidade","Smoothness","Suavidad","平滑度"},["Target Part"]={"Parte do alvo","Target part","Parte del objetivo","目标部位"},["Team Check"]={"Verificar equipe","Team check","Comprobar equipo","队伍检测"},["Wall Check"]={"Verificar paredes","Wall check","Comprobar paredes","墙体检测"},
+ ["Enable Triggerbot"]={"Ativar disparo","Enable trigger","Activar disparo","启用触发"},["Trigger Aim Position"]={"Posição da mira","Aim position","Posición de mira","瞄准位置"},["Trigger Fire Method"]={"Método de disparo","Fire method","Método de disparo","触发方式"},["Fire Interval"]={"Intervalo de disparo","Fire interval","Intervalo de disparo","触发间隔"},["Input Pulse"]={"Pulso de entrada","Input pulse","Pulso de entrada","输入脉冲"},["Raycast Distance"]={"Distância do raio","Raycast distance","Distancia del rayo","射线距离"},["Debug Output"]={"Diagnóstico","Debug output","Diagnóstico","调试输出"},["Check Trigger Status"]={"Ver status","Check status","Ver estado","检查状态"},
+ ["Hitbox Mode"]={"Modo de hitbox","Hitbox mode","Modo hitbox","碰撞箱模式"},["Enable Hitbox Preview / Test"]={"Ativar prévia","Enable preview","Activar vista previa","启用预览"},["Preview Size (physical max 5x)"]={"Tamanho da prévia","Preview size","Tamaño de vista","预览尺寸"},["Hitbox Part"]={"Parte da hitbox","Hitbox part","Parte hitbox","碰撞部位"},["Show Hitbox Preview"]={"Exibir prévia","Show preview","Mostrar vista","显示预览"},["Preview Color"]={"Cor da prévia","Preview color","Color de vista","预览颜色"},["Preview Transparency"]={"Transparência","Transparency","Transparencia","透明度"},
+ Movement={"Movimento","Movement","Movimiento","移动"},["Enable Movement"]={"Ativar movimento","Enable movement","Activar movimiento","启用移动"},["Movement Method"]={"Método de movimento","Movement method","Método de movimiento","移动方式"},["Movement Speed"]={"Velocidade","Movement speed","Velocidad","移动速度"},["Enable Fly"]={"Ativar voo","Enable fly","Activar vuelo","启用飞行"},["Fly Speed"]={"Velocidade de voo","Fly speed","Velocidad de vuelo","飞行速度"},["FOV Visuals"]={"Visual da mira","Aim visuals","Visual de mira","瞄准显示"},["Show FOV Circle"]={"Mostrar círculo FOV","Show FOV circle","Mostrar círculo FOV","显示范围圈"},["FOV Color"]={"Cor do FOV","FOV color","Color FOV","范围颜色"},
+ Camera={"Câmera","Camera","Cámara","相机"},["Custom Camera FOV"]={"FOV personalizado","Custom camera FOV","FOV personalizado","自定义视野"},["Camera FOV"]={"FOV da câmera","Camera FOV","FOV de cámara","相机视野"},["Player ESP"]={"Visualização de jogadores","Player ESP","Visualización de jugadores","玩家显示"},["Enable ESP"]={"Ativar ESP","Enable ESP","Activar ESP","启用显示"},["Name ESP"]={"Nomes","Names","Nombres","名称"},["Health ESP"]={"Vida","Health","Salud","生命值"},["Distance ESP"]={"Distância","Distance","Distancia","距离"},["ESP Color"]={"Cor ESP","ESP color","Color ESP","显示颜色"},["ESP Outline"]={"Contorno","Outline","Contorno","轮廓"},["ESP Health Bar"]={"Barra de vida","Health bar","Barra de salud","生命条"},["ESP Max Distance"]={"Distância máxima","Max distance","Distancia máxima","最大距离"},["ESP Text Size"]={"Tamanho do texto","Text size","Tamaño de texto","文字大小"},["ESP Visible Only"]={"Somente visíveis","Visible only","Solo visibles","仅可见"},
+ ["Auto Save"]={"Salvamento automático","Automatic save","Guardado automático","自动保存"},["Save Now"]={"Salvar agora","Save now","Guardar ahora","立即保存"},["Language"]={"Idioma","Language","Idioma","语言"},["Background Motion"]={"Animar fundo","Background motion","Animar fondo","背景动画"},["Rejoin"]={"Reconectar","Rejoin","Reconectar","重新加入"},["New Server"]={"Novo servidor","New server","Nuevo servidor","新服务器"},["Leave Game"]={"Sair do jogo","Leave game","Salir del juego","退出游戏"},["Unload Script"]={"Fechar interface","Close interface","Cerrar interfaz","关闭界面"},["Tutorial"]={"Tutorial","Tutorial","Tutorial","教程"},["Execute"]={"Executar","Run","Ejecutar","执行"},["Search players"]={"Buscar jogadores","Search players","Buscar jugadores","搜索玩家"},["Select player"]={"Selecione um jogador","Select a player","Selecciona un jugador","选择玩家"},["Add friend"]={"Marcar como amigo","Mark as friend","Marcar como amigo","标记好友"},["Remove friend"]={"Remover amigo","Remove friend","Eliminar amigo","移除好友"},["Teleport"]={"Teleportar","Teleport","Teletransportar","传送"},["Connected"]={"Roblox conectado","Roblox connected","Roblox conectado","Roblox 已连接"},["Current game"]={"Experiência atual","Current experience","Experiencia actual","当前体验"},["Discord optional"]={"Integração externa opcional","Optional desktop integration","Integración externa opcional","可选桌面集成"}
+}
+local langIndex={pt=1,en=2,es=3,zh=4}
+local function tr(s)
+ local t=translations[s]
+ return t and t[langIndex[WYX.Language] or 1] or s
+end
+function WYX:SetLanguage(lang)
+ self.Language=langIndex[lang] and lang or "pt"
+ for label,key in pairs(self._labels) do
+  if label.Parent then label.Text=tr(key) else self._labels[label]=nil end
+ end
+end
+local function bindLabel(label,key)
+ WYX._labels[label]=key
+ label.Text=tr(key)
+ return label
+end
 local function new(class,p,props)
  local x=Instance.new(class)
  for k,v in pairs(props or {}) do x[k]=v end
@@ -22,11 +50,16 @@ local function anim(x,props,t)
  return a
 end
 local function text(p,s,size,pos,dim,color,bold)
- return new("TextLabel",p,{BackgroundTransparency=1,Text=tostring(s),TextSize=size,TextColor3=color or C.text,Font=bold and Enum.Font.GothamBold or Enum.Font.Gotham,Position=pos,Size=dim,TextXAlignment=Enum.TextXAlignment.Left,TextTruncate=Enum.TextTruncate.AtEnd})
+ local label=new("TextLabel",p,{BackgroundTransparency=1,Text=tostring(s),TextSize=size,TextColor3=color or C.text,Font=bold and Enum.Font.GothamBold or Enum.Font.Gotham,Position=pos,Size=dim,TextXAlignment=Enum.TextXAlignment.Left,TextTruncate=Enum.TextTruncate.AtEnd})
+ if translations[s] then bindLabel(label,s) end
+ return label
 end
 local function btn(p,s,pos,dim)
  local b=new("TextButton",p,{AutoButtonColor=false,Text=s,TextSize=13,Font=Enum.Font.GothamMedium,TextColor3=C.text,BackgroundColor3=C.panel,Position=pos,Size=dim})
- round(b,7)
+ round(b,9)
+ if translations[s] then bindLabel(b,s) end
+ b.MouseEnter:Connect(function() if b.Parent then anim(b,{TextColor3=Color3.new(1,1,1)},.15) end end)
+ b.MouseLeave:Connect(function() if b.Parent then anim(b,{TextColor3=C.text},.18) end end)
  return b
 end
 local function connect(signal,fn)
@@ -40,30 +73,61 @@ local function invoke(callback,value)
   if not ok then warn("[WYX callback]",err) end
  end
 end
--- Stroke icons, not emoji or glyph placeholders.
+-- Rounded geometric icons; rasterized with analytic antialiasing when supported.
 local icons={
- Home={{{3,11},{12,3},{21,11}},{{6,9},{6,21},{18,21},{18,9}},{{10,21},{10,15},{14,15},{14,21}}},
- Aimbot={{{12,2},{12,8}},{{12,16},{12,22}},{{2,12},{8,12}},{{16,12},{22,12}},{{8,5},{16,5},{19,8},{19,16},{16,19},{8,19},{5,16},{5,8},{8,5}}},
- Trigger={{{13,2},{5,14},{11,14},{10,22},{20,9},{13,9},{13,2}}},
- Hitbox={{{3,8},{3,3},{8,3}},{{16,3},{21,3},{21,8}},{{21,16},{21,21},{16,21}},{{8,21},{3,21},{3,16}},{{8,12},{16,12}},{{12,8},{12,16}}},
- Movement={{{12,2},{12,22}},{{2,12},{22,12}},{{8,6},{12,2},{16,6}},{{8,18},{12,22},{16,18}},{{6,8},{2,12},{6,16}},{{18,8},{22,12},{18,16}}},
- Visuals={{{2,12},{6,7},{12,5},{18,7},{22,12},{18,17},{12,19},{6,17},{2,12}},{{12,8},{16,12},{12,16},{8,12},{12,8}}},
- Settings={{{9,2},{15,2},{16,5},{19,6},{22,10},{20,13},{21,17},{17,20},{14,19},{12,22},{9,19},{5,20},{2,16},{4,12},{2,9},{5,5},{8,5},{9,2}},{{9,9},{15,9},{15,15},{9,15},{9,9}}}
+ Home={lines={{{3,11},{12,3},{21,11}},{{5.5,10},{5.5,20},{18.5,20},{18.5,10}},{{9,20},{9,14},{15,14},{15,20}}}},
+ Aim={rings={{12,12,7.2}},lines={{{12,2},{12,7}},{{12,17},{12,22}},{{2,12},{7,12}},{{17,12},{22,12}}}},
+ Visuals={rings={{12,12,3}},lines={{{2,12},{5,8},{9,5.8},{12,5},{15,5.8},{19,8},{22,12},{19,16},{15,18.2},{12,19},{9,18.2},{5,16},{2,12}}}},
+ Misc={lines={{{4,20},{11,13}},{{9,15},{4,10},{4,6},{8,9},{11,6},{8,3},{12,3},{16,7},{15,11},{21,17},{17,21},{11,15}}}},
+ Server={rings={{9,8,3},{17,10,2.3}},lines={{{3,20},{3,17},{5,14},{9,13},{13,14},{15,17},{15,20},{3,20}},{{16,14},{20,15},{22,18},{22,20},{18,20}}}},
+ Settings={rings={{12,12,3.3}},lines={{{9,2},{15,2},{16,5},{19,6},{22,10},{20,13},{21,17},{17,20},{14,19},{12,22},{9,19},{5,20},{2,16},{4,12},{2,9},{5,5},{8,5},{9,2}}}}
 }
 local function icon(parent,name)
+ local data=icons[name] or icons.Home
  local f=new("Frame",parent,{BackgroundTransparency=1,AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),Size=UDim2.fromOffset(24,24)})
- for _,path in ipairs(icons[name] or icons.Home) do
-  for i=1,#path-1 do
-   local a,b=path[i],path[i+1]
+ local ok=pcall(function()
+  local n=96
+  local image=AssetService:CreateEditableImage({Size=Vector2.new(n,n)})
+  assert(image,"image unavailable")
+  local pixels=buffer.create(n*n*4)
+  for y=0,n-1 do for x=0,n-1 do
+   local p=Vector2.new((x+.5)*24/n,(y+.5)*24/n)
+   local distance=math.huge
+   for _,path in ipairs(data.lines or {}) do
+    for i=1,#path-1 do
+     local a=Vector2.new(path[i][1],path[i][2]);local b=Vector2.new(path[i+1][1],path[i+1][2])
+     local d=b-a
+     local t=math.clamp((p-a):Dot(d)/d:Dot(d),0,1)
+     distance=math.min(distance,(p-a-d*t).Magnitude)
+    end
+   end
+   for _,ring in ipairs(data.rings or {}) do distance=math.min(distance,math.abs((p-Vector2.new(ring[1],ring[2])).Magnitude-ring[3])) end
+   local k=(y*n+x)*4
+   buffer.writeu8(pixels,k,245);buffer.writeu8(pixels,k+1,245);buffer.writeu8(pixels,k+2,249)
+   buffer.writeu8(pixels,k+3,math.floor(math.clamp((.92-distance)*4+.5,0,1)*255))
+  end end
+  image:WritePixelsBuffer(Vector2.zero,Vector2.new(n,n),pixels)
+  new("ImageLabel",f,{Size=UDim2.fromScale(1,1),BackgroundTransparency=1,ImageContent=Content.fromObject(image)})
+  f.Destroying:Once(function() image:Destroy() end)
+ end)
+ if not ok then
+  local function stroke(a,b)
    local dx,dy=b[1]-a[1],b[2]-a[2]
-   local line=new("Frame",f,{BackgroundColor3=C.text,BorderSizePixel=0,AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromOffset((a[1]+b[1])/2,(a[2]+b[2])/2),Size=UDim2.fromOffset(math.sqrt(dx*dx+dy*dy)+.6,1.6),Rotation=math.deg(math.atan2(dy,dx))})
-   round(line,2)
+   local l=new("Frame",f,{BackgroundColor3=C.text,BorderSizePixel=0,AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromOffset((a[1]+b[1])/2,(a[2]+b[2])/2),Size=UDim2.fromOffset(math.sqrt(dx*dx+dy*dy)+.6,1.7),Rotation=math.deg(math.atan2(dy,dx))})
+   round(l,2)
+  end
+  for _,path in ipairs(data.lines or {}) do for i=1,#path-1 do stroke(path[i],path[i+1]) end end
+  for _,r in ipairs(data.rings or {}) do
+   local q=new("Frame",f,{AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromOffset(r[1],r[2]),Size=UDim2.fromOffset(r[3]*2,r[3]*2),BackgroundTransparency=1})
+   round(q,24);new("UIStroke",q,{Color=C.text,Thickness=1.6})
   end
  end
 end
 local function card(p,h)
  local f=new("Frame",p,{BackgroundColor3=C.panel,BackgroundTransparency=.20,Size=UDim2.new(1,-4,0,h),BorderSizePixel=0})
- round(f,9); edge(f)
+ round(f,12); edge(f)
+ f.MouseEnter:Connect(function() anim(f,{BackgroundTransparency=.08},.18) end)
+ f.MouseLeave:Connect(function() anim(f,{BackgroundTransparency=.20},.24) end)
  return f
 end
 local function row(p,name,h)
@@ -77,13 +141,13 @@ local function account(p)
  round(avatar,31)
  text(f,LocalPlayer.DisplayName,17,UDim2.fromOffset(90,10),UDim2.new(1,-103,0,26),C.text,true)
  text(f,"@"..LocalPlayer.Name,12,UDim2.fromOffset(90,35),UDim2.new(1,-103,0,19),C.muted)
- text(f,"●  Roblox conectado",12,UDim2.fromOffset(90,56),UDim2.new(1,-103,0,18),C.green)
+ text(f,"Connected",12,UDim2.fromOffset(90,56),UDim2.new(1,-103,0,18),C.green)
  task.spawn(function()
   local ok,image=pcall(function() return Players:GetUserThumbnailAsync(LocalPlayer.UserId,Enum.ThumbnailType.HeadShot,Enum.ThumbnailSize.Size150x150) end)
   if ok and avatar.Parent then avatar.Image=image end
  end)
  local g=card(p,72)
- text(g,"EXPERIÊNCIA ATUAL",10,UDim2.fromOffset(15,10),UDim2.new(1,-30,0,15),C.muted,true)
+ text(g,"Current game",10,UDim2.fromOffset(15,10),UDim2.new(1,-30,0,15),C.muted,true)
  local title=text(g,"Place "..tostring(game.PlaceId),16,UDim2.fromOffset(15,28),UDim2.new(1,-30,0,23),C.text,true)
  task.spawn(function()
   local ok,info=pcall(function() return Marketplace:GetProductInfo(game.PlaceId,Enum.InfoType.Asset) end)
@@ -92,7 +156,7 @@ local function account(p)
  local d=card(p,76)
  text(d,"DISCORD RICH PRESENCE",10,UDim2.fromOffset(15,10),UDim2.new(1,-30,0,16),C.muted,true)
  text(d,"WYX HUB  /  Desktop companion",14,UDim2.fromOffset(15,29),UDim2.new(1,-30,0,20),C.text,true)
- text(d,"Integração opcional • conexão não verificada",11,UDim2.fromOffset(15,50),UDim2.new(1,-30,0,16),C.muted)
+ text(d,"Discord optional",11,UDim2.fromOffset(15,50),UDim2.new(1,-30,0,16),C.muted)
 end
 function WYX:CreateWindow(opts)
  local pg=LocalPlayer:WaitForChild("PlayerGui")
@@ -105,16 +169,20 @@ function WYX:CreateWindow(opts)
  table.clear(self.Flags)
  local panel=new("CanvasGroup",gui,{Name="Window",AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),Size=UDim2.fromOffset(700,440),BackgroundColor3=C.bg,BackgroundTransparency=1,BorderSizePixel=0,GroupTransparency=1})
  round(panel,15)
- -- Local frosted-glass appearance: no global Lighting blur or camera modification.
- local glass=new("Frame",panel,{Name="SapphireGlass",Size=UDim2.fromScale(1,1),BackgroundColor3=Color3.new(1,1,1),BackgroundTransparency=.14,BorderSizePixel=0,Active=false})
- round(glass,15)
- new("UIGradient",glass,{Rotation=126,Color=ColorSequence.new({
-  ColorSequenceKeypoint.new(0,Color3.fromRGB(45,74,151)),
-  ColorSequenceKeypoint.new(.38,Color3.fromRGB(25,43,100)),
-  ColorSequenceKeypoint.new(1,Color3.fromRGB(9,17,43))
- })})
- local rim=new("UIStroke",glass,{Color=Color3.fromRGB(120,155,255),Transparency=.45,Thickness=1})
- new("UIGradient",rim,{Rotation=115,Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,.05),NumberSequenceKeypoint.new(1,.65)})})
+ -- Obsidian black; faint neutral particles only within the window.
+ local glass=new("Frame",panel,{Name="Obsidian",Size=UDim2.fromScale(1,1),BackgroundColor3=C.bg,BackgroundTransparency=.05,BorderSizePixel=0,Active=false,ClipsDescendants=true})
+ round(glass,15);edge(glass)
+ local particles={}
+ for i=1,22 do
+  local dot=new("Frame",glass,{BackgroundColor3=Color3.fromRGB(105,116,141),BackgroundTransparency=.82,BorderSizePixel=0,Size=UDim2.fromOffset(i%3+1,i%3+1),Position=UDim2.fromScale((i*.618)%1,(i*.382)%1)})
+  round(dot,4);particles[i]=dot
+ end
+ local elapsed=0
+ connect(RunService.RenderStepped,function(dt)
+  if not panel.Visible or not WYX._ready or WYX.Flags.BackgroundMotion==false then return end
+  elapsed+=math.min(dt,.05)
+  for i,dot in ipairs(particles) do dot.Position=UDim2.fromScale((i*.618+elapsed*.006)%1,(i*.382-elapsed*(.009+i%3*.002))%1) end
+ end)
  local scale=new("UIScale",panel,{Scale=1})
  local function resize()
   local v=gui.AbsoluteSize
@@ -138,23 +206,26 @@ function WYX:CreateWindow(opts)
  local active
  local function selectTab(t)
   if active then active.page.Visible=false; anim(active.button,{BackgroundColor3=C.panel}) end
-  active=t; heading.Text=t.name; t.page.Visible=true; t.page.ScrollBarImageTransparency=.2
-  anim(t.button,{BackgroundColor3=C.blue})
+  active=t; bindLabel(heading,t.name); t.page.Visible=true; t.page.ScrollBarImageTransparency=.2
+  t.page.Position=UDim2.fromOffset(8,0); anim(t.page,{Position=UDim2.fromOffset(0,0)},.22)
+  anim(t.button,{BackgroundColor3=C.blue}); anim(t.scale,{Scale=1},.2)
  end
  function win:CreateTab(name,_icon)
   local b=btn(rail,"",UDim2.new(),UDim2.fromOffset(40,40))
   icon(b,name)
+  local hoverScale=new("UIScale",b,{Scale=1})
   local page=new("ScrollingFrame",body,{BackgroundTransparency=1,BorderSizePixel=0,Size=UDim2.fromScale(1,1),CanvasSize=UDim2.new(),AutomaticCanvasSize=Enum.AutomaticSize.Y,ScrollBarThickness=3,ScrollBarImageColor3=C.blue,Visible=false})
   new("UIListLayout",page,{Padding=UDim.new(0,8),SortOrder=Enum.SortOrder.LayoutOrder})
-  local t={name=name,button=b,page=page}
+  local t={name=name,button=b,page=page,scale=hoverScale}
   table.insert(tabs,t)
   b.Activated:Connect(function() selectTab(t) end)
-  b.MouseEnter:Connect(function() if active~=t then anim(b,{BackgroundColor3=C.hover}) end end)
-  b.MouseLeave:Connect(function() if active~=t then anim(b,{BackgroundColor3=C.panel}) end end)
+  b.MouseEnter:Connect(function() anim(hoverScale,{Scale=1.08},.18); if active~=t then anim(b,{BackgroundColor3=C.hover}) end end)
+  b.MouseLeave:Connect(function() anim(hoverScale,{Scale=1},.2); if active~=t then anim(b,{BackgroundColor3=C.panel}) end end)
   if not active then selectTab(t) end
   if name=="Home" then account(page) end
+  if name=="Server" then WYX:BuildServer(page) end
   function t:CreateSection(s)
-   return text(page,string.upper(s),11,UDim2.new(),UDim2.new(1,0,0,24),C.muted,true)
+   return text(page,s,11,UDim2.new(),UDim2.new(1,0,0,24),C.muted,true)
   end
   function t:CreateParagraph(o)
    local f=card(page,74)
@@ -165,7 +236,7 @@ function WYX:CreateWindow(opts)
   end
   function t:CreateButton(o)
    local f=row(page,o.Name)
-   local b2=btn(f,"Executar",UDim2.new(1,-105,0,9),UDim2.fromOffset(91,30))
+   local b2=btn(f,"Execute",UDim2.new(1,-105,0,9),UDim2.fromOffset(91,30))
    b2.Activated:Connect(function() invoke(o.Callback) end)
    return f
   end
