@@ -37,10 +37,17 @@ local Config = {
     MoveEnabled = false,
     MoveMode = "WalkSpeed",
     MoveSpeed = 24,
+    Fly = false,
+    FlySpeed = 40,
     CameraFOV = 70,
     CustomCameraFOV = false,
 
     ESP = false,
+    ESPOutline = true,
+    ESPHealthBar = false,
+    ESPVisibleOnly = false,
+    ESPMaxDistance = 1000,
+    ESPTextSize = 13,
     Names = true,
     Health = true,
     Distance = true,
@@ -74,11 +81,12 @@ local Window = Rayfield:CreateWindow({
 })
 
 local HomeTab = Window:CreateTab("Home", 0)
-local AimTab = Window:CreateTab("Aimbot", 0)
-local TriggerTab = Window:CreateTab("Trigger", 0)
-local HitboxTab = Window:CreateTab("Hitbox", 0)
-local MoveTab = Window:CreateTab("Movement", 0)
+local AimTab = Window:CreateTab("Aim", 0)
+local TriggerTab = AimTab
+local HitboxTab = AimTab
 local ESPTab = Window:CreateTab("Visuals", 0)
+local MoveTab = Window:CreateTab("Misc", 0)
+local ServerTab = Window:CreateTab("Server", 0)
 local SettingsTab = Window:CreateTab("Settings", 0)
 
 HomeTab:CreateSection("WYX HUB | V3")
@@ -117,7 +125,7 @@ Stroke.Parent = Circle
 -- TARGET CHECK
 
 local function IsEnemy(player)
-    if player == LP then
+    if player == LP or Rayfield.Friends[player.UserId] then
         return false
     end
 
@@ -552,6 +560,7 @@ local function RestoreMovement()
     if Data and Data.Humanoid.Parent then
         pcall(function() Data.Humanoid.WalkSpeed = Data.WalkSpeed end)
     end
+    if Data then task.spawn(function() Rayfield:ServerAction("movement",false,true) end) end
 end
 
 local MoveRay = RaycastParams.new()
@@ -575,6 +584,10 @@ table.insert(Connections, RunService.Heartbeat:Connect(function(dt)
     end
     local Direction = Humanoid.MoveDirection
     if Config.MoveMode == "WalkSpeed" then
+        if MoveBaseline.sent ~= Config.MoveSpeed then
+            MoveBaseline.sent=Config.MoveSpeed
+            task.spawn(function() Rayfield:ServerAction("movement",Config.MoveSpeed,true) end)
+        end
         Humanoid.WalkSpeed = Config.MoveSpeed
     elseif Direction.Magnitude > 0.001 then
         local Delta = Direction * Config.MoveSpeed * math.min(dt, 0.05)
@@ -593,6 +606,43 @@ table.insert(Connections, RunService.Heartbeat:Connect(function(dt)
     elseif Config.MoveMode == "CFrame" then
         Humanoid.WalkSpeed = 0
     end
+end))
+
+-- Fly is available only with authorization from the experience server.
+local FlightAllowed=false
+local FlyBaseline=nil
+local function StopFlight()
+    if FlyBaseline and FlyBaseline.hum.Parent then FlyBaseline.hum.PlatformStand=FlyBaseline.platform end
+    FlyBaseline=nil
+end
+local function SetFlight(enabled)
+    Config.Fly=false
+    if enabled then
+        FlightAllowed=Rayfield:ServerAction("authorized",nil,true)
+        Config.Fly=FlightAllowed==true
+        if not Config.Fly then Rayfield:Notify({Title="WYX HUB",Content="Voo requer autorização do servidor."}) end
+    else StopFlight() end
+end
+table.insert(Connections,RunService.Heartbeat:Connect(function()
+    if not Running or not Config.Fly or not FlightAllowed then StopFlight();return end
+    local char=LP.Character
+    local hum=char and char:FindFirstChildOfClass("Humanoid")
+    local root=char and char:FindFirstChild("HumanoidRootPart")
+    if not hum or not root or hum.Health<=0 then StopFlight();return end
+    if not FlyBaseline or FlyBaseline.hum~=hum then StopFlight();FlyBaseline={hum=hum,platform=hum.PlatformStand} end
+    local cam=workspace.CurrentCamera
+    if not cam then return end
+    local dir=Vector3.zero
+    if not UIS:GetFocusedTextBox() then
+        if UIS:IsKeyDown(Enum.KeyCode.W) then dir+=cam.CFrame.LookVector end
+        if UIS:IsKeyDown(Enum.KeyCode.S) then dir-=cam.CFrame.LookVector end
+        if UIS:IsKeyDown(Enum.KeyCode.D) then dir+=cam.CFrame.RightVector end
+        if UIS:IsKeyDown(Enum.KeyCode.A) then dir-=cam.CFrame.RightVector end
+        if UIS:IsKeyDown(Enum.KeyCode.Space) then dir+=Vector3.yAxis end
+        if UIS:IsKeyDown(Enum.KeyCode.LeftControl) then dir-=Vector3.yAxis end
+    end
+    hum.PlatformStand=true
+    root.AssemblyLinearVelocity=dir.Magnitude>0 and dir.Unit*Config.FlySpeed or Vector3.zero
 end))
 
 -- Local camera preferences. Restore the previous camera FOV on disable/unload.
@@ -668,7 +718,11 @@ local function CreateESP(player)
     Label.TextSize = 13
     Label.Parent = Billboard
 
+    local Bar=Instance.new("Frame")
+    Bar.Size=UDim2.fromOffset(80,4);Bar.Position=UDim2.new(.5,-40,1,-5);Bar.BackgroundColor3=Color3.fromRGB(30,30,35);Bar.BorderSizePixel=0;Bar.Parent=Billboard
+    local Fill=Instance.new("Frame");Fill.Size=UDim2.fromScale(1,1);Fill.BackgroundColor3=Color3.fromRGB(55,210,105);Fill.BorderSizePixel=0;Fill.Parent=Bar
     ESPObjects[player] = {
+        Bar=Bar,Fill=Fill,
         Character = Character,
         Highlight = Highlight,
         Billboard = Billboard,
@@ -696,7 +750,8 @@ task.spawn(function()
                 if IsEnemy(player)
                     and Humanoid
                     and Humanoid.Health > 0
-                    and Root then
+                    and Root and workspace.CurrentCamera
+                    and (workspace.CurrentCamera.CFrame.Position-Root.Position).Magnitude<=Config.ESPMaxDistance then
 
                     local Data = ESPObjects[player]
 
@@ -706,6 +761,12 @@ task.spawn(function()
                     end
 
                     if Data then
+                        Data.Highlight.Enabled=Config.ESPOutline
+                        Data.Highlight.DepthMode=Config.ESPVisibleOnly and Enum.HighlightDepthMode.Occluded or Enum.HighlightDepthMode.AlwaysOnTop
+                        Data.Billboard.AlwaysOnTop=not Config.ESPVisibleOnly
+                        Data.Bar.Visible=Config.ESPHealthBar
+                        Data.Fill.Size=UDim2.fromScale(math.clamp(Humanoid.Health/math.max(1,Humanoid.MaxHealth),0,1),1)
+                        Data.Label.TextSize=Config.ESPTextSize
                         Data.Highlight.FillColor = Config.ESPColor
                         Data.Highlight.OutlineColor = Config.ESPColor
 
@@ -1015,6 +1076,9 @@ MoveTab:CreateSlider({
     Callback = function(Value) Config.MoveSpeed = Value end
 })
 
+MoveTab:CreateSection("Fly")
+MoveTab:CreateToggle({Name="Enable Fly",CurrentValue=false,Flag="Fly",Callback=SetFlight})
+MoveTab:CreateSlider({Name="Fly Speed",Range={10,100},Increment=1,CurrentValue=Config.FlySpeed,Flag="FlySpeed",Callback=function(v) Config.FlySpeed=v end})
 AimTab:CreateSection("FOV Visuals")
 
 AimTab:CreateToggle({
@@ -1104,22 +1168,37 @@ ESPTab:CreateColorPicker({
     end
 })
 
+ESPTab:CreateToggle({Name="ESP Outline",CurrentValue=true,Flag="ESPOutline",Callback=function(v) Config.ESPOutline=v end})
+ESPTab:CreateToggle({Name="ESP Health Bar",CurrentValue=false,Flag="ESPHealthBar",Callback=function(v) Config.ESPHealthBar=v end})
+ESPTab:CreateToggle({Name="ESP Visible Only",CurrentValue=false,Flag="ESPVisibleOnly",Callback=function(v) Config.ESPVisibleOnly=v end})
+ESPTab:CreateSlider({Name="ESP Max Distance",Range={50,2000},Increment=25,CurrentValue=1000,Flag="ESPMaxDistance",Callback=function(v) Config.ESPMaxDistance=v end})
+ESPTab:CreateSlider({Name="ESP Text Size",Range={10,22},Increment=1,CurrentValue=13,Flag="ESPTextSize",Callback=function(v) Config.ESPTextSize=v end})
+
 -- SETTINGS
 
 SettingsTab:CreateSection("WYX HUB")
 
 SettingsTab:CreateParagraph({
-    Title = "WYX Universal",
-    Content = "Aimbot & Visuals | RMB to aim | K to toggle UI"
+    Title = "Tutorial",
+    Content = "K: abrir/fechar • Mira: RMB • Fly: WASD, Espaço e Ctrl • Servidor: selecione um jogador • Clique na cor para abrir a roda HSV."
 })
 
 SettingsTab:CreateButton({
-    Name = "Session Preferences",
+    Name = "Save Now",
     Callback = function()
         local OK, Error = pcall(function() Rayfield:SaveConfiguration() end)
         if not OK then warn("[WYX Save] " .. tostring(Error)) end
     end
 })
+SettingsTab:CreateToggle({Name="Auto Save",CurrentValue=false,Flag="AutoSave",Callback=function(v) Rayfield.AutoSave=v; if v then Rayfield:Changed() else task.spawn(function() Rayfield:SaveConfiguration(true) end) end end})
+SettingsTab:CreateToggle({Name="Background Motion",CurrentValue=true,Flag="BackgroundMotion",Callback=function() end})
+SettingsTab:CreateDropdown({Name="Language",Options={"pt","en","es","zh"},CurrentOption={"pt"},Flag="Language",Callback=function(v) Rayfield:SetLanguage(v[1]) end})
+SettingsTab:CreateButton({Name="Rejoin",Callback=function() Rayfield:ServerAction("rejoin") end})
+SettingsTab:CreateButton({Name="New Server",Callback=function() Rayfield:ServerAction("newServer") end})
+local leaveConfirm=0
+SettingsTab:CreateButton({Name="Leave Game",Callback=function()
+ if os.clock()-leaveConfirm<5 and leaveConfirm>0 then LP:Kick("WYX HUB: sessão encerrada.") else leaveConfirm=os.clock();Rayfield:Notify({Title="WYX HUB",Content="Clique novamente em Sair do jogo para confirmar."}) end
+end})
 SettingsTab:CreateButton({
     Name = "Unload Script",
     Callback = function()
@@ -1137,6 +1216,7 @@ SettingsTab:CreateButton({
         ClearESP()
         ClearHitboxes()
         RestoreMovement()
+        StopFlight()
         RestoreCameraFOV()
         Gui:Destroy()
         Rayfield:Destroy()
