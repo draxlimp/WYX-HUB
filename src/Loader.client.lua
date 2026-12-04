@@ -544,7 +544,7 @@ task.spawn(function()
     end
 end)
 
--- MOVEMENT | authorized Studio sandbox only.
+-- MOVEMENT | client-side local character controller. Server-authoritative games may override it.
 local MoveBaseline = nil
 local function RestoreMovement()
     local Data = MoveBaseline
@@ -558,7 +558,7 @@ local MoveRay = RaycastParams.new()
 MoveRay.FilterType = Enum.RaycastFilterType.Exclude
 
 table.insert(Connections, RunService.Heartbeat:Connect(function(dt)
-    if not Running or not RunService:IsStudio() or not Config.MoveEnabled then
+    if not Running or not Config.MoveEnabled then
         if MoveBaseline then RestoreMovement() end
         return
     end
@@ -980,10 +980,10 @@ HitboxTab:CreateSlider({
     Callback = function(Value) Config.HitboxTransparency = Value; UpdateHitboxes() end
 })
 
-MoveTab:CreateSection("Movement | Studio")
+MoveTab:CreateSection("Movement")
 MoveTab:CreateParagraph({
-    Title = "Ambiente de teste",
-    Content = "WalkSpeed, CFrame e Velocity funcionam somente em testes no Roblox Studio. Nao modificam movimento no MVSD."
+    Title = "Controle local",
+    Content = "WalkSpeed, CFrame e Velocity atuam no personagem local. A autoridade do servidor pode limitar ou reverter alteracoes."
 })
 MoveTab:CreateToggle({
     Name = "Enable Movement",
