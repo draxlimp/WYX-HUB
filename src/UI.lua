@@ -76,20 +76,35 @@ local function invoke(callback,value)
  end
 end
 -- Rounded geometric icons; rasterized with analytic antialiasing when supported.
+local function curve(a,b,c,d)
+ local points={}
+ for i=0,12 do
+  local t=i/12;local u=1-t
+  table.insert(points,{u^3*a[1]+3*u*u*t*b[1]+3*u*t*t*c[1]+t^3*d[1],u^3*a[2]+3*u*u*t*b[2]+3*u*t*t*c[2]+t^3*d[2]})
+ end
+ return points
+end
+local function join(...)
+ local result={}
+ for _,segment in ipairs({...}) do
+  for i,p in ipairs(segment) do if i>1 or #result==0 then table.insert(result,p) end end
+ end
+ return result
+end
 local icons={
- Home={lines={{{3,11},{12,3},{21,11}},{{5.5,10},{5.5,20},{18.5,20},{18.5,10}},{{9,20},{9,14},{15,14},{15,20}}}},
- Aim={rings={{12,12,7.2}},lines={{{12,2},{12,7}},{{12,17},{12,22}},{{2,12},{7,12}},{{17,12},{22,12}}}},
- Visuals={rings={{12,12,3}},lines={{{2,12},{5,8},{9,5.8},{12,5},{15,5.8},{19,8},{22,12},{19,16},{15,18.2},{12,19},{9,18.2},{5,16},{2,12}}}},
- Misc={lines={{{4,20},{11,13}},{{9,15},{4,10},{4,6},{8,9},{11,6},{8,3},{12,3},{16,7},{15,11},{21,17},{17,21},{11,15}}}},
- Server={rings={{9,8,3},{17,10,2.3}},lines={{{3,20},{3,17},{5,14},{9,13},{13,14},{15,17},{15,20},{3,20}},{{16,14},{20,15},{22,18},{22,20},{18,20}}}},
- Settings={rings={{12,12,3.3}},lines={{{9,2},{15,2},{16,5},{19,6},{22,10},{20,13},{21,17},{17,20},{14,19},{12,22},{9,19},{5,20},{2,16},{4,12},{2,9},{5,5},{8,5},{9,2}}}}
+ Home={lines={{{3,10.5},{12,3.5},{21,10.5}},join({{5.5,9},{5.5,19}},curve({5.5,19},{5.5,20.1},{6.4,20.5},{7,20.5}),{{7,20.5},{10,20.5},{10,14.5},{14,14.5},{14,20.5},{17,20.5}},curve({17,20.5},{18.1,20.5},{18.5,20},{18.5,19}),{{18.5,19},{18.5,9}})}},
+ Aim={rings={{12,12,7}},lines={{{12,2.5},{12,7}},{{12,17},{12,21.5}},{{2.5,12},{7,12}},{{17,12},{21.5,12}}}},
+ Visuals={rings={{12,12,2.6}},lines={join(curve({2,12},{4.5,8.4},{8,5.6},{12,5.6}),curve({12,5.6},{16,5.6},{19.5,8.4},{22,12}),curve({22,12},{19.5,15.6},{16,18.4},{12,18.4}),curve({12,18.4},{8,18.4},{4.5,15.6},{2,12}))}},
+ Misc={lines={join({{4,19},{8.5,14.5}},curve({8.5,14.5},{5.5,13},{4.3,10.2},{5,7}),{{5,7},{8.7,10.7},{11.4,8},{7.7,4.3}},curve({7.7,4.3},{12.5,3},{16,6.5},{15,11.5}),{{15,11.5},{20,16.5},{16.5,20},{11.5,15},{7,19.5}},curve({7,19.5},{6,20.7},{4.8,20.4},{4,19}))}},
+ Server={rings={{8.5,7.3,3},{17,8.7,2.3}},lines={join({{2.5,20},{2.5,17.4}},curve({2.5,17.4},{2.5,14.5},{5.3,13},{8.5,13}),curve({8.5,13},{11.8,13},{14.5,14.5},{14.5,17.4}),{{14.5,17.4},{14.5,20}}),join(curve({17,13.8},{20.2,13.8},{21.5,15.4},{21.5,17.5}),{{21.5,17.5},{21.5,20}})}},
+ Settings={rings={{12,12,3.2}},lines={{{9.5,2.5},{14.5,2.5},{15.1,5},{17,6},{19.4,5.5},{21.5,9},{19.7,10.7},{19.7,13.3},{21.5,15},{19.4,18.5},{17,18},{15.1,19},{14.5,21.5},{9.5,21.5},{8.9,19},{7,18},{4.6,18.5},{2.5,15},{4.3,13.3},{4.3,10.7},{2.5,9},{4.6,5.5},{7,6},{8.9,5},{9.5,2.5}}}}
 }
 local function icon(parent,name)
  local data=icons[name] or icons.Home
- local f=new("Frame",parent,{BackgroundTransparency=1,AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),Size=UDim2.fromOffset(24,24)})
+ local f=new("Frame",parent,{BackgroundTransparency=1,AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),Size=UDim2.fromOffset(22,22)})
  local iconImage
  local ok=pcall(function()
-  local n=96
+  local n=128
   local image=AssetService:CreateEditableImage({Size=Vector2.new(n,n)})
   assert(image,"image unavailable")
   iconImage=image
@@ -101,17 +116,17 @@ local function icon(parent,name)
     for i=1,#path-1 do
      local a=Vector2.new(path[i][1],path[i][2]);local b=Vector2.new(path[i+1][1],path[i+1][2])
      local d=b-a
-     local t=math.clamp((p-a):Dot(d)/d:Dot(d),0,1)
+     local t=d:Dot(d)>0 and math.clamp((p-a):Dot(d)/d:Dot(d),0,1) or 0
      distance=math.min(distance,(p-a-d*t).Magnitude)
     end
    end
    for _,ring in ipairs(data.rings or {}) do distance=math.min(distance,math.abs((p-Vector2.new(ring[1],ring[2])).Magnitude-ring[3])) end
    local k=(y*n+x)*4
    buffer.writeu8(pixels,k,245);buffer.writeu8(pixels,k+1,245);buffer.writeu8(pixels,k+2,249)
-   buffer.writeu8(pixels,k+3,math.floor(math.clamp((.92-distance)*4+.5,0,1)*255))
+   buffer.writeu8(pixels,k+3,math.floor(math.clamp((.78-distance)*(n/24)+.5,0,1)*255))
   end end
   image:WritePixelsBuffer(Vector2.zero,Vector2.new(n,n),pixels)
-  new("ImageLabel",f,{Size=UDim2.fromScale(1,1),BackgroundTransparency=1,ImageContent=Content.fromObject(image)})
+  new("ImageLabel",f,{Size=UDim2.fromScale(1,1),BackgroundTransparency=1,ImageContent=Content.fromObject(image),ResampleMode=Enum.ResamplerMode.Default})
   f.Destroying:Once(function() image:Destroy() end)
  end)
  if not ok then
