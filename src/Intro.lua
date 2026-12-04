@@ -72,7 +72,7 @@ function Intro.logo(parent,size,position)
  end
  return {root=root,scale=scale,fill=fill,segments=segments,total=total}
 end
-function Intro.play(gui,target,reducedMotion)
+function Intro.play(gui,target,reducedMotion,onMove)
  local mark=Intro.logo(gui,136,UDim2.fromScale(.5,.43))
  local spinner=make("Frame",gui,{AnchorPoint=Vector2.new(.5,.5),Position=UDim2.new(.5,0,.43,108),Size=UDim2.fromOffset(32,32),BackgroundTransparency=1,ZIndex=15})
  for i=0,11 do
@@ -102,6 +102,7 @@ function Intro.play(gui,target,reducedMotion)
  end
  spinner:Destroy()
  if not gui.Parent then return end
+ if onMove then onMove() end
  local motion=tween(mark.root,reducedMotion and .1 or .75,{Position=target()})
  tween(mark.scale,reducedMotion and .1 or .75,{Scale=24/H})
  motion.Completed:Wait()
