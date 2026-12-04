@@ -1,4 +1,4 @@
--- WYX HUB Obsidian / Horizon update. LocalScript in StarterPlayerScripts.
+-- WYX HUB Horizon / Minimal update. LocalScript in StarterPlayerScripts.
 local Intro=(function()
 -- WYX HUB / Sapphire intro v2
 local TweenService=game:GetService("TweenService")
@@ -357,8 +357,12 @@ local function card(p,h)
  return f
 end
 local function row(p,name,h)
- local f=card(p,h or 48)
- text(f,name,13,UDim2.fromOffset(13,0),UDim2.new(.56,-13,0,h or 48),C.text,true)
+ local height=h or 38
+ local f=new("Frame",p,{BackgroundColor3=C.panel,BackgroundTransparency=.48,Size=UDim2.new(1,-4,0,height),BorderSizePixel=0})
+ round(f,7)
+ f.MouseEnter:Connect(function() anim(f,{BackgroundTransparency=.18},.14) end)
+ f.MouseLeave:Connect(function() anim(f,{BackgroundTransparency=.48},.20) end)
+ text(f,name,12,UDim2.fromOffset(11,0),UDim2.new(.53,-11,0,height),C.text,false)
  return f
 end
 local function account(p)
@@ -532,7 +536,7 @@ function WYX:CreateWindow(opts)
   local indicator=new("Frame",b,{AnchorPoint=Vector2.new(.5,1),Position=UDim2.new(.5,0,1,-1),Size=UDim2.fromOffset(14,2),BackgroundColor3=Color3.fromRGB(224,226,239),BorderSizePixel=0,Visible=false});round(indicator,2)
   local hoverScale=new("UIScale",b,{Scale=1})
   local page=new("ScrollingFrame",body,{BackgroundTransparency=1,BorderSizePixel=0,Size=UDim2.fromScale(1,1),CanvasSize=UDim2.new(),AutomaticCanvasSize=Enum.AutomaticSize.Y,ScrollBarThickness=3,ScrollBarImageColor3=C.blue,Visible=false})
-  new("UIListLayout",page,{Padding=UDim.new(0,8),SortOrder=Enum.SortOrder.LayoutOrder})
+  new("UIListLayout",page,{Padding=UDim.new(0,4),SortOrder=Enum.SortOrder.LayoutOrder})
   local t={name=name,button=b,page=page,scale=hoverScale,indicator=indicator}
   table.insert(tabs,t)
   b.Activated:Connect(function() selectTab(t) end)
@@ -542,7 +546,7 @@ function WYX:CreateWindow(opts)
   if name=="Home" then account(page) end
   if name=="Server" then WYX:BuildServer(page) end
   function t:CreateSection(s)
-   return text(page,s,11,UDim2.new(),UDim2.new(1,0,0,24),C.muted,true)
+   return text(page,s,11,UDim2.new(),UDim2.new(1,0,0,22),C.muted,true)
   end
   function t:CreateParagraph(o)
    local f=card(page,90)
@@ -553,39 +557,40 @@ function WYX:CreateWindow(opts)
   end
   function t:CreateButton(o)
    local f=row(page,o.Name)
-   local b2=btn(f,"Execute",UDim2.new(1,-105,0,9),UDim2.fromOffset(91,30))
+   local b2=btn(f,"Execute",UDim2.new(1,-91,.5,-12),UDim2.fromOffset(80,24)); b2.BackgroundColor3=C.hover
    b2.Activated:Connect(function() invoke(o.Callback) end)
    return f
   end
   function t:CreateToggle(o)
    local f=row(page,o.Name)
-   local track=btn(f,"",UDim2.new(1,-64,.5,-12),UDim2.fromOffset(47,24))
-   local knob=new("Frame",track,{BackgroundColor3=C.text,Size=UDim2.fromOffset(16,16),Position=UDim2.fromOffset(4,4)})
+   local track=btn(f,"",UDim2.new(1,-48,.5,-9),UDim2.fromOffset(36,18));round(track,9)
+   local knob=new("Frame",track,{BackgroundColor3=C.text,Size=UDim2.fromOffset(12,12),Position=UDim2.fromOffset(3,3)})
    round(knob,8)
    local value=o.CurrentValue==true
    local control={}
    function control:Set(v)
-    value=v==true; anim(track,{BackgroundColor3=value and C.blue or C.line}); anim(knob,{Position=UDim2.fromOffset(value and 27 or 4,4)}); WYX.Flags[o.Flag or o.Name]=value; invoke(o.Callback,value); WYX:Changed()
+    value=v==true; anim(track,{BackgroundColor3=value and C.blue or C.line}); anim(knob,{Position=UDim2.fromOffset(value and 21 or 3,3)}); WYX.Flags[o.Flag or o.Name]=value; invoke(o.Callback,value); WYX:Changed()
    end
-   track.BackgroundColor3=value and C.blue or C.line; knob.Position=UDim2.fromOffset(value and 27 or 4,4)
+   track.BackgroundColor3=value and C.blue or C.line; knob.Position=UDim2.fromOffset(value and 21 or 3,3)
    track.Activated:Connect(function() control:Set(not value) end)
    WYX._controls[o.Flag or o.Name]=control; WYX.Flags[o.Flag or o.Name]=value
    return control
   end
   function t:CreateSlider(o)
-   local f=row(page,o.Name,62)
+   local f=row(page,o.Name,44)
    local min,max=o.Range[1],o.Range[2]
    local value=o.CurrentValue or min
-   local label=text(f,tostring(value).." "..(o.Suffix or ""),12,UDim2.new(1,-112,0,5),UDim2.fromOffset(100,20),C.muted)
+   local label=text(f,tostring(value).." "..(o.Suffix or ""),12,UDim2.new(1,-63,.5,-10),UDim2.fromOffset(52,20),C.muted)
    label.TextXAlignment=Enum.TextXAlignment.Right
-   local track=btn(f,"",UDim2.new(.52,0,0,36),UDim2.new(.45,0,0,8))
-   track.BackgroundColor3=C.line
-   local fill=new("Frame",track,{Size=UDim2.fromScale(math.clamp((value-min)/(max-min),0,1),1),BackgroundColor3=C.blue,BorderSizePixel=0}); round(fill,4)
+   local track=btn(f,"",UDim2.new(.55,0,.5,-8),UDim2.new(.45,-69,0,16));track.BackgroundTransparency=1
+   local rail=new("Frame",track,{BackgroundColor3=C.line,Position=UDim2.new(0,0,.5,-2),Size=UDim2.new(1,0,0,4),BorderSizePixel=0});round(rail,2)
+   local fill=new("Frame",rail,{Size=UDim2.fromScale(math.clamp((value-min)/(max-min),0,1),1),BackgroundColor3=C.blue,BorderSizePixel=0});round(fill,2)
+   local thumb=new("Frame",rail,{AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(math.clamp((value-min)/(max-min),0,1),.5),Size=UDim2.fromOffset(10,10),BackgroundColor3=C.text,BorderSizePixel=0});round(thumb,5)
    local control={}
    function control:Set(v)
     local step=o.Increment or 1
     value=math.clamp(min+math.floor((v-min)/step+.5)*step,min,max)
-    fill.Size=UDim2.fromScale((value-min)/(max-min),1); label.Text=string.format("%.3g %s",value,o.Suffix or "")
+    fill.Size=UDim2.fromScale((value-min)/(max-min),1); thumb.Position=UDim2.fromScale((value-min)/(max-min),.5); label.Text=string.format("%.3g %s",value,o.Suffix or "")
     WYX.Flags[o.Flag or o.Name]=value; invoke(o.Callback,value); WYX:Changed()
    end
    local drag=false
@@ -599,13 +604,13 @@ function WYX:CreateWindow(opts)
   function t:CreateDropdown(o)
    local f=row(page,o.Name)
    local val=type(o.CurrentOption)=="table" and o.CurrentOption[1] or o.CurrentOption
-   local b2=btn(f,tostring(val or "Selecionar").."  ▾",UDim2.new(.57,0,0,9),UDim2.new(.40,0,0,30))
+   local b2=btn(f,tostring(val or "Selecionar").."  ▾",UDim2.new(.57,0,0,7),UDim2.new(.43,-10,0,24));b2.BackgroundColor3=C.hover
    local options=o.Options or {}
    local expanded=false
-   local menu=new("Frame",f,{BackgroundTransparency=1,Position=UDim2.fromOffset(12,49),Size=UDim2.new(1,-24,0,0),Visible=false})
+   local menu=new("Frame",f,{BackgroundTransparency=1,Position=UDim2.fromOffset(12,40),Size=UDim2.new(1,-24,0,0),Visible=false})
    new("UIListLayout",menu,{Padding=UDim.new(0,4)})
    local control={}
-   local function close() expanded=false; menu.Visible=false; f.Size=UDim2.new(1,-4,0,48) end
+   local function close() expanded=false; menu.Visible=false; f.Size=UDim2.new(1,-4,0,38) end
    function control:Set(v)
     val=type(v)=="table" and v[1] or v; b2.Text=tostring(val).."  ▾"; WYX.Flags[o.Flag or o.Name]=val; close(); invoke(o.Callback,{val}); WYX:Changed()
    end
@@ -614,7 +619,7 @@ function WYX:CreateWindow(opts)
     option.Activated:Connect(function() control:Set(v) end)
    end
    b2.Activated:Connect(function()
-    if expanded then close() else expanded=true; menu.Visible=true; f.Size=UDim2.new(1,-4,0,54+#options*32) end
+    if expanded then close() else expanded=true; menu.Visible=true; menu.Size=UDim2.new(1,-24,0,#options*32); f.Size=UDim2.new(1,-4,0,44+#options*32) end
    end)
    WYX._controls[o.Flag or o.Name]=control; WYX.Flags[o.Flag or o.Name]=val
    return control
@@ -1261,12 +1266,10 @@ RunService:BindToRenderStep(
     end
 )
 
--- HITBOX | physical, server-authorized tagged targets; independent optional visual overlay.
+-- HITBOX | independent training query volumes (server) and non-physical preview (client).
 local CollectionService=game:GetService("CollectionService")
 local ExpandedHitboxes={}
-local sentPhysical=false
-local physicalState=false
-local physicalDirty=false
+local sentKey=nil
 local requestRunning=false
 local lastRequest=0
 local function RestoreHitbox(part)
@@ -1278,20 +1281,25 @@ local function ClearHitboxes()
  for part in pairs(ExpandedHitboxes) do RestoreHitbox(part) end
 end
 local function UpdateHitboxes()
- local desired=Running and Config.HitboxExpander and Config.HitboxMode=="Physical" and math.clamp(Config.HitboxScale,1,5) or false
- if desired~=sentPhysical and not requestRunning and os.clock()-lastRequest>.35 then
-  sentPhysical=desired;requestRunning=true;lastRequest=os.clock()
+ local enabled=Running and Config.HitboxExpander and Config.HitboxMode=="Physical"
+ local scale=math.clamp(Config.HitboxScale,1,20)
+ local key=enabled and (Config.HitboxPart..":"..tostring(scale)) or "off"
+ if sentKey==nil and not enabled then sentKey="off" end
+ if key~=sentKey and not requestRunning and os.clock()-lastRequest>.5 then
+  local desired=enabled and {scale=scale,part=Config.HitboxPart} or false
+  sentKey=key;requestRunning=true;lastRequest=os.clock()
   task.spawn(function()
-   local ok=Rayfield:ServerAction("hitbox",desired)
-   physicalState=ok and desired~=false
+   local ok=Rayfield:ServerAction("hitbox",desired,desired==false)
    requestRunning=false
    if not Running and desired~=false and ok then Rayfield:ServerAction("hitbox",false,true) end
   end)
  end
  if not Running or not Config.HitboxExpander or not Config.HitboxPreview then ClearHitboxes();return end
  local live={}
- for _,part in ipairs(CollectionService:GetTagged("WYXHitboxTarget")) do
-  if part:IsA("BasePart") and part:IsDescendantOf(workspace) then
+ local physical=Config.HitboxMode=="Physical"
+ local tag=physical and "WYXTrainingQueryVolume" or "WYXHitboxTarget"
+ for _,part in ipairs(CollectionService:GetTagged(tag)) do
+  if part:IsA("BasePart") and part:IsDescendantOf(workspace) and (physical or part.Name==Config.HitboxPart) then
    live[part]=true
    local adorn=ExpandedHitboxes[part]
    if not adorn then
@@ -1299,15 +1307,16 @@ local function UpdateHitboxes()
    end
    adorn.Color3=Config.HitboxColor
    adorn.Transparency=Config.HitboxTransparency
-   adorn.Size=Config.HitboxMode=="Physical" and part.Size or part.Size*Config.HitboxScale
+   adorn.Size=physical and part.Size or part.Size*scale
   end
  end
  for part in pairs(ExpandedHitboxes) do if not live[part] then RestoreHitbox(part) end end
 end
 table.insert(Connections,CollectionService:GetInstanceRemovedSignal("WYXHitboxTarget"):Connect(RestoreHitbox))
+table.insert(Connections,CollectionService:GetInstanceRemovedSignal("WYXTrainingQueryVolume"):Connect(RestoreHitbox))
 task.spawn(function()
  while Running do UpdateHitboxes();task.wait(.15) end
- if sentPhysical then Rayfield:ServerAction("hitbox",false,true) end
+ if sentKey and sentKey~="off" then Rayfield:ServerAction("hitbox",false,true) end
  ClearHitboxes()
 end)
 
@@ -1721,8 +1730,8 @@ TriggerTab:CreateButton({
 
 HitboxTab:CreateSection("Hitbox")
 HitboxTab:CreateParagraph({
-    Title = "Hitbox física",
-    Content = "Physical: altera Size e CanQuery nas peças autorizadas pelo servidor (até 5x). Preview: somente contorno."
+    Title = "Hitbox de treino",
+    Content = "Volume independente de 1–20x em alvos NPC autorizados; não altera cabeça ou raiz. A integração de acertos é do jogo."
 })
 HitboxTab:CreateDropdown({
     Name = "Hitbox Mode",
@@ -1750,13 +1759,13 @@ HitboxTab:CreateToggle({
 
 HitboxTab:CreateSlider({
     Name = "Hitbox Size",
-    Range = {1, 5},
+    Range = {1, 20},
     Increment = 0.5,
     Suffix = "x",
     CurrentValue = Config.HitboxScale,
     Flag = "HitboxScale",
     Callback = function(Value)
-        Config.HitboxScale = math.clamp(Value, 1, 5)
+        Config.HitboxScale = math.clamp(Value, 1, 20)
         if Config.HitboxExpander then
             UpdateHitboxes()
         end
