@@ -1190,14 +1190,14 @@ SettingsTab:CreateButton({
         if not OK then warn("[WYX Save] " .. tostring(Error)) end
     end
 })
-SettingsTab:CreateToggle({Name="Auto Save",CurrentValue=false,Flag="AutoSave",Callback=function(v) Rayfield.AutoSave=v; if v then Rayfield:Changed() else task.spawn(function() Rayfield:SaveConfiguration(true) end) end end})
+SettingsTab:CreateToggle({Name="Auto Save",CurrentValue=false,Flag="AutoSave",Callback=function(v) Rayfield.AutoSave=v; if v then Rayfield:Changed() elseif not Rayfield._loading then task.spawn(function() Rayfield:SaveConfiguration(true) end) end end})
 SettingsTab:CreateToggle({Name="Background Motion",CurrentValue=true,Flag="BackgroundMotion",Callback=function() end})
-SettingsTab:CreateDropdown({Name="Language",Options={"pt","en","es","zh"},CurrentOption={"pt"},Flag="Language",Callback=function(v) Rayfield:SetLanguage(v[1]) end})
+SettingsTab:CreateDropdown({Name="Language",Options={"Português","English","Español","简体中文"},CurrentOption={"Português"},Flag="Language",Callback=function(v) Rayfield:SetLanguage(v[1]) end})
 SettingsTab:CreateButton({Name="Rejoin",Callback=function() Rayfield:ServerAction("rejoin") end})
 SettingsTab:CreateButton({Name="New Server",Callback=function() Rayfield:ServerAction("newServer") end})
 local leaveConfirm=0
 SettingsTab:CreateButton({Name="Leave Game",Callback=function()
- if os.clock()-leaveConfirm<5 and leaveConfirm>0 then LP:Kick("WYX HUB: sessão encerrada.") else leaveConfirm=os.clock();Rayfield:Notify({Title="WYX HUB",Content="Clique novamente em Sair do jogo para confirmar."}) end
+ if os.clock()-leaveConfirm<5 and leaveConfirm>0 then if Rayfield.AutoSave then Rayfield:SaveConfiguration(true) end; LP:Kick("WYX HUB: sessão encerrada.") else leaveConfirm=os.clock();Rayfield:Notify({Title="WYX HUB",Content="Clique novamente em Sair do jogo para confirmar."}) end
 end})
 SettingsTab:CreateButton({
     Name = "Unload Script",
