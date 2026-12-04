@@ -1,0 +1,15 @@
+{
+  "name": "WYX HUB",
+  "tree": {
+    "$className": "DataModel",
+    "StarterPlayer": {
+      "$className": "StarterPlayer",
+      "StarterPlayerScripts": {
+        "$className": "StarterPlayerScripts",
+        "WYXHub": {
+          "$path": "src"
+        }
+      }
+    }
+  }
+}
