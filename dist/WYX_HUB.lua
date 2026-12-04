@@ -1,4 +1,4 @@
--- WYX HUB Horizon / Minimal update. LocalScript in StarterPlayerScripts.
+-- WYX HUB Horizon / authorized movement update. LocalScript in StarterPlayerScripts.
 local Intro=(function()
 -- WYX HUB / Sapphire intro v2
 local TweenService=game:GetService("TweenService")
@@ -222,7 +222,7 @@ local translations={
  ["Enable Aimbot"]={"Ativar mira","Enable aim","Activar puntería","启用瞄准"},["Aimbot FOV"]={"Campo da mira","Aim FOV","Campo de mira","瞄准范围"},["Smoothness"]={"Suavidade","Smoothness","Suavidad","平滑度"},["Target Part"]={"Parte do alvo","Target part","Parte del objetivo","目标部位"},["Team Check"]={"Verificar equipe","Team check","Comprobar equipo","队伍检测"},["Wall Check"]={"Verificar paredes","Wall check","Comprobar paredes","墙体检测"},
  ["Enable Triggerbot"]={"Ativar disparo","Enable trigger","Activar disparo","启用触发"},["Trigger Aim Position"]={"Posição da mira","Aim position","Posición de mira","瞄准位置"},["Trigger Fire Method"]={"Método de disparo","Fire method","Método de disparo","触发方式"},["Fire Interval"]={"Intervalo de disparo","Fire interval","Intervalo de disparo","触发间隔"},["Input Pulse"]={"Pulso de entrada","Input pulse","Pulso de entrada","输入脉冲"},["Raycast Distance"]={"Distância do raio","Raycast distance","Distancia del rayo","射线距离"},["Debug Output"]={"Diagnóstico","Debug output","Diagnóstico","调试输出"},["Check Trigger Status"]={"Ver status","Check status","Ver estado","检查状态"},
  ["Hitbox Mode"]={"Modo de hitbox","Hitbox mode","Modo hitbox","碰撞箱模式"},["Enable Hitbox Preview / Test"]={"Ativar prévia","Enable preview","Activar vista previa","启用预览"},["Preview Size (physical max 5x)"]={"Tamanho da prévia","Preview size","Tamaño de vista","预览尺寸"},["Hitbox Part"]={"Parte da hitbox","Hitbox part","Parte hitbox","碰撞部位"},["Show Hitbox Preview"]={"Exibir prévia","Show preview","Mostrar vista","显示预览"},["Preview Color"]={"Cor da prévia","Preview color","Color de vista","预览颜色"},["Preview Transparency"]={"Transparência","Transparency","Transparencia","透明度"},
- Movement={"Movimento","Movement","Movimiento","移动"},["Enable Movement"]={"Ativar movimento","Enable movement","Activar movimiento","启用移动"},["Movement Method"]={"Método de movimento","Movement method","Método de movimiento","移动方式"},["Movement Speed"]={"Velocidade","Movement speed","Velocidad","移动速度"},["Enable Fly"]={"Ativar voo","Enable fly","Activar vuelo","启用飞行"},["Fly Speed"]={"Velocidade de voo","Fly speed","Velocidad de vuelo","飞行速度"},["FOV Visuals"]={"Visual da mira","Aim visuals","Visual de mira","瞄准显示"},["Show FOV Circle"]={"Mostrar círculo FOV","Show FOV circle","Mostrar círculo FOV","显示范围圈"},["FOV Color"]={"Cor do FOV","FOV color","Color FOV","范围颜色"},
+ Movement={"Movimento","Movement","Movimiento","移动"},["Enable Movement"]={"Ativar movimento","Enable movement","Activar movimiento","启用移动"},["Movement Method"]={"Método de movimento","Movement method","Método de movimiento","移动方式"},["Movement Speed"]={"Velocidade","Movement speed","Velocidad","移动速度"},["Enable Fly"]={"Ativar voo","Enable fly","Activar vuelo","启用飞行"},["Fly Speed"]={"Velocidade de voo","Fly speed","Velocidad de vuelo","飞行速度"},["NoClip"]={"NoClip","NoClip","NoClip","无碰撞"},["FOV Visuals"]={"Visual da mira","Aim visuals","Visual de mira","瞄准显示"},["Show FOV Circle"]={"Mostrar círculo FOV","Show FOV circle","Mostrar círculo FOV","显示范围圈"},["FOV Color"]={"Cor do FOV","FOV color","Color FOV","范围颜色"},
  Camera={"Câmera","Camera","Cámara","相机"},["Custom Camera FOV"]={"FOV personalizado","Custom camera FOV","FOV personalizado","自定义视野"},["Camera FOV"]={"FOV da câmera","Camera FOV","FOV de cámara","相机视野"},["Player ESP"]={"Visualização de jogadores","Player ESP","Visualización de jugadores","玩家显示"},["Enable ESP"]={"Ativar ESP","Enable ESP","Activar ESP","启用显示"},["Name ESP"]={"Nomes","Names","Nombres","名称"},["Health ESP"]={"Vida","Health","Salud","生命值"},["Distance ESP"]={"Distância","Distance","Distancia","距离"},["ESP Color"]={"Cor ESP","ESP color","Color ESP","显示颜色"},["ESP Outline"]={"Contorno","Outline","Contorno","轮廓"},["ESP Health Bar"]={"Barra de vida","Health bar","Barra de salud","生命条"},["ESP Max Distance"]={"Distância máxima","Max distance","Distancia máxima","最大距离"},["ESP Text Size"]={"Tamanho do texto","Text size","Tamaño de texto","文字大小"},["ESP Visible Only"]={"Somente visíveis","Visible only","Solo visibles","仅可见"},
  ["Auto Save"]={"Salvamento automático","Automatic save","Guardado automático","自动保存"},["Save Now"]={"Salvar agora","Save now","Guardar ahora","立即保存"},["Language"]={"Idioma","Language","Idioma","语言"},["Background Motion"]={"Animar fundo","Background motion","Animar fondo","背景动画"},["Rejoin"]={"Reconectar","Rejoin","Reconectar","重新加入"},["New Server"]={"Novo servidor","New server","Nuevo servidor","新服务器"},["Leave Game"]={"Sair do jogo","Leave game","Salir del juego","退出游戏"},["Unload Script"]={"Fechar interface","Close interface","Cerrar interfaz","关闭界面"},["Tutorial"]={"Tutorial","Tutorial","Tutorial","教程"}, ["Fly"]={"Voo","Fly","Vuelo","飞行"},["K: abrir/fechar • Mira: RMB • Fly: WASD, Espaço e Ctrl • Servidor: selecione um jogador • Clique na cor para abrir a roda HSV."]={"K: abrir/fechar • Mira: RMB • Fly: WASD, Espaço e Ctrl • Servidor: selecione um jogador • Clique na cor para abrir a roda HSV.","K: toggle menu • Aim: RMB • Fly: WASD, Space and Ctrl • Server: select a player • Click a color for HSV wheel.","K: abrir/cerrar • Mira: RMB • Vuelo: WASD, Espacio y Ctrl • Servidor: selecciona un jugador • Pulsa un color para la rueda HSV.","K：打开/关闭 • 瞄准：右键 • 飞行：WASD、空格和Ctrl • 服务器：选择玩家 • 点击颜色打开HSV色轮。"},["Execute"]={"Executar","Run","Ejecutar","执行"},["Search players"]={"Buscar jogadores","Search players","Buscar jugadores","搜索玩家"},["Select player"]={"Selecione um jogador","Select a player","Selecciona un jugador","选择玩家"},["Add friend"]={"Marcar como amigo","Mark as friend","Marcar como amigo","标记好友"},["Remove friend"]={"Remover amigo","Remove friend","Eliminar amigo","移除好友"},["Teleport"]={"Teleportar","Teleport","Teletransportar","传送"},["Connected"]={"Roblox conectado","Roblox connected","Roblox conectado","Roblox 已连接"},["Current game"]={"Experiência atual","Current experience","Experiencia actual","当前体验"},["Discord optional"]={"Integração externa opcional","Optional desktop integration","Integración externa opcional","可选桌面集成"}
 }
@@ -568,8 +568,8 @@ function WYX:CreateWindow(opts)
    round(knob,8)
    local value=o.CurrentValue==true
    local control={}
-   function control:Set(v)
-    value=v==true; anim(track,{BackgroundColor3=value and C.blue or C.line}); anim(knob,{Position=UDim2.fromOffset(value and 21 or 3,3)}); WYX.Flags[o.Flag or o.Name]=value; invoke(o.Callback,value); WYX:Changed()
+   function control:Set(v,silent)
+    value=v==true; anim(track,{BackgroundColor3=value and C.blue or C.line}); anim(knob,{Position=UDim2.fromOffset(value and 21 or 3,3)}); WYX.Flags[o.Flag or o.Name]=value; if not silent then invoke(o.Callback,value); WYX:Changed() end
    end
    track.BackgroundColor3=value and C.blue or C.line; knob.Position=UDim2.fromOffset(value and 21 or 3,3)
    track.Activated:Connect(function() control:Set(not value) end)
@@ -788,6 +788,7 @@ function WYX:LoadConfiguration()
    local valid,color=pcall(Color3.fromHex,value.color);value=valid and color or nil
   end
   if value==nil then value=pg:GetAttribute("WYX_"..name) end
+  if name=="Fly" or name=="NoClip" then value=false end
   if value~=nil then pcall(function() control:Set(value) end) end
  end
  self._loading=false
@@ -842,6 +843,7 @@ local Config = {
     MoveMode = "WalkSpeed",
     MoveSpeed = 24,
     Fly = false,
+    NoClip = false,
     FlySpeed = 40,
     CameraFOV = 70,
     CustomCameraFOV = false,
@@ -1335,7 +1337,7 @@ local MoveRay = RaycastParams.new()
 MoveRay.FilterType = Enum.RaycastFilterType.Exclude
 
 table.insert(Connections, RunService.Heartbeat:Connect(function(dt)
-    if not Running or not Config.MoveEnabled then
+    if not Running or not Config.MoveEnabled or Config.Fly then
         if MoveBaseline then RestoreMovement() end
         return
     end
@@ -1376,41 +1378,82 @@ table.insert(Connections, RunService.Heartbeat:Connect(function(dt)
     end
 end))
 
--- Fly is available only with authorization from the experience server.
-local FlightAllowed=false
-local FlyBaseline=nil
+-- Authorized flight and collision-free spectator modes.
+local ReplicatedStorage=game:GetService("ReplicatedStorage")
+local locomotion={Fly={wanted=false,active=false,busy=false,action="fly"},NoClip={wanted=false,active=false,busy=false,action="noclip"}}
+local function requestMode(name,enabled)
+ local mode=locomotion[name]
+ mode.wanted=enabled==true and Running
+ if mode.busy then return end
+ mode.busy=true
+ task.spawn(function()
+  while mode.wanted~=mode.active do
+   local target=mode.wanted
+   local ok,result=Rayfield:ServerAction(mode.action,target,true)
+   if not ok then
+    mode.wanted=false;mode.active=false;Config[name]=false
+    local control=Rayfield._controls[name]
+    if Running and control then control:Set(false,true) end
+    if Running then Rayfield:Notify({Title="WYX HUB",Content=tostring(result)}) end
+    break
+   end
+   mode.active=target;Config[name]=target
+   if not Running then mode.wanted=false end
+  end
+  mode.busy=false
+ end)
+end
 local function StopFlight()
-    if FlyBaseline and FlyBaseline.hum.Parent then FlyBaseline.hum.PlatformStand=FlyBaseline.platform end
-    FlyBaseline=nil
+ requestMode("Fly",false)
+ requestMode("NoClip",false)
 end
-local function SetFlight(enabled)
-    Config.Fly=false
-    if enabled then
-        FlightAllowed=Rayfield:ServerAction("authorized",nil,true)
-        Config.Fly=FlightAllowed==true
-        if not Config.Fly then Rayfield:Notify({Title="WYX HUB",Content="Voo requer autorização do servidor."}) end
-    else StopFlight() end
-end
+local function SetFlight(enabled) requestMode("Fly",enabled) end
+local function SetNoClip(enabled) requestMode("NoClip",enabled) end
+local lastSend=0
 table.insert(Connections,RunService.Heartbeat:Connect(function()
-    if not Running or not Config.Fly or not FlightAllowed then StopFlight();return end
-    local char=LP.Character
-    local hum=char and char:FindFirstChildOfClass("Humanoid")
-    local root=char and char:FindFirstChild("HumanoidRootPart")
-    if not hum or not root or hum.Health<=0 then StopFlight();return end
-    if not FlyBaseline or FlyBaseline.hum~=hum then StopFlight();FlyBaseline={hum=hum,platform=hum.PlatformStand} end
-    local cam=workspace.CurrentCamera
-    if not cam then return end
-    local dir=Vector3.zero
-    if not UIS:GetFocusedTextBox() then
-        if UIS:IsKeyDown(Enum.KeyCode.W) then dir+=cam.CFrame.LookVector end
-        if UIS:IsKeyDown(Enum.KeyCode.S) then dir-=cam.CFrame.LookVector end
-        if UIS:IsKeyDown(Enum.KeyCode.D) then dir+=cam.CFrame.RightVector end
-        if UIS:IsKeyDown(Enum.KeyCode.A) then dir-=cam.CFrame.RightVector end
-        if UIS:IsKeyDown(Enum.KeyCode.Space) then dir+=Vector3.yAxis end
-        if UIS:IsKeyDown(Enum.KeyCode.LeftControl) then dir-=Vector3.yAxis end
-    end
-    hum.PlatformStand=true
-    root.AssemblyLinearVelocity=dir.Magnitude>0 and dir.Unit*Config.FlySpeed or Vector3.zero
+ if not Running or not (Config.Fly or Config.NoClip) then return end
+ local char=LP.Character
+ local hum=char and char:FindFirstChildOfClass("Humanoid")
+ if not hum or hum.Health<=0 then
+  StopFlight()
+  for name in pairs(locomotion) do
+   local ctrl=Rayfield._controls[name];if ctrl then ctrl:Set(false,true) end
+  end
+  return
+ end
+ local event=ReplicatedStorage:FindFirstChild("WYXMovementInput")
+ if not event or not event:IsA("RemoteEvent") then
+  StopFlight()
+  for name in pairs(locomotion) do
+   local ctrl=Rayfield._controls[name];if ctrl then ctrl:Set(false,true) end
+  end
+  return
+ end
+ local now=os.clock()
+ if now-lastSend<1/20 then return end
+ lastSend=now
+ local direction=Vector3.zero
+ local cam=workspace.CurrentCamera
+ if Config.Fly and cam and not UIS:GetFocusedTextBox() then
+  local look=cam.CFrame.LookVector
+  local flat=Vector3.new(look.X,0,look.Z)
+  if flat.Magnitude>.001 then flat=flat.Unit else flat=Vector3.new(0,0,-1) end
+  local right=flat:Cross(Vector3.yAxis)
+  if UIS:IsKeyDown(Enum.KeyCode.W) then direction+=flat end
+  if UIS:IsKeyDown(Enum.KeyCode.S) then direction-=flat end
+  if UIS:IsKeyDown(Enum.KeyCode.D) then direction+=right end
+  if UIS:IsKeyDown(Enum.KeyCode.A) then direction-=right end
+  if UIS:IsKeyDown(Enum.KeyCode.Space) then direction+=Vector3.yAxis end
+  if UIS:IsKeyDown(Enum.KeyCode.LeftControl) or UIS:IsKeyDown(Enum.KeyCode.RightControl) then direction-=Vector3.yAxis end
+  if direction.Magnitude>1 then direction=direction.Unit end
+ end
+ event:FireServer(direction,Config.FlySpeed,Config.NoClip)
+end))
+table.insert(Connections,LP.CharacterRemoving:Connect(function()
+ StopFlight()
+ for name in pairs(locomotion) do
+  local ctrl=Rayfield._controls[name];if ctrl then ctrl:Set(false,true) end
+ end
 end))
 
 -- Local camera preferences. Restore the previous camera FOV on disable/unload.
@@ -1848,6 +1891,7 @@ MoveTab:CreateSlider({
 MoveTab:CreateSection("Fly")
 MoveTab:CreateToggle({Name="Enable Fly",CurrentValue=false,Flag="Fly",Callback=SetFlight})
 MoveTab:CreateSlider({Name="Fly Speed",Range={10,100},Increment=1,CurrentValue=Config.FlySpeed,Flag="FlySpeed",Callback=function(v) Config.FlySpeed=v end})
+MoveTab:CreateToggle({Name="NoClip",CurrentValue=false,Flag="NoClip",Callback=SetNoClip})
 AimTab:CreateSection("FOV Visuals")
 
 AimTab:CreateToggle({
