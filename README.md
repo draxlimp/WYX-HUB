@@ -26,8 +26,12 @@ Roblox and Windows/Discord end-to-end runtime tests are still required.
 
 The toolbar is horizontal, with monochrome curved icons, FPS and real connection status. Login is omitted. The original flame silhouette uses an antialiased 768 × 1024 EditableImage when supported; the native fallback can be less sharp. Roblox controls the image API permissions and memory budget.
 
-**Physical hitbox:** the server module changes Size and CanQuery of BaseParts that the owner explicitly tags `WYXHitboxTarget` using CollectionService, up to 5x. It restores the original geometry when disabled or when the controlling administrator leaves. This is an authorized experience feature, not a method for changing another developer's game server. The optional preview does not change physics. The `Hitbox Part` choice is not used by tagged-target physical mode; the server tags identify the actual targets.
+**Training hitbox:** version 3 creates independent anchored, noncolliding, non-touching query volumes only for owner-tagged non-player targets. It never changes player character parts. Select Head or HumanoidRootPart, tag the matching NPC BasePart `WYXHitboxTarget`, and enable the Physical mode. The multiplier is 1–20x with a 64-stud per-axis size cap. The optional preview draws the actual generated volume. The server-side `ServerStorage.WYXTrainingContainsPoint` BindableFunction accepts a Vector3 and returns matching tagged target parts for the experience's own training hit detection. It does not automatically integrate with weapon scripts or third-party games.
 
 **Modo local:** if WYXHubService does not exist in ReplicatedStorage, the menu still opens and local UI features work. Server-owned features require the installed Script in ServerScriptService; running a LocalScript or the desktop start.bat does not install code into someone else's server. DataStore initialization is now lazy so a DataStore failure does not prevent the service from being created.
 
 The Roblox runtime has not been tested in this environment.
+
+## Horizon Minimal
+
+Reduced control rows to 38 px, compact toggles, thin sliders, subtler containers, smaller action buttons and tighter vertical spacing. All 20 configuration flags from the supplied `1.lua` are present in the menu. Existing extra categories and flags were retained. No Rayfield library imported. Training volumes require the updated server module; existing servers need to be republished/restarted. Runtime testing in Roblox is still required.
