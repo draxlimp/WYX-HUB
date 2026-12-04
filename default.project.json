@@ -10,6 +10,12 @@
           "$path": "src"
         }
       }
+    },
+    "ServerScriptService": {
+      "$className": "ServerScriptService",
+      "WYXServer": {
+        "$path": "server"
+      }
     }
   }
 }
